@@ -111,7 +111,7 @@ jobs:
 
       - name: Validate eBook preview PHP
         if: steps.latest.outputs.deploy == 'true'
-        run: php -l ebook-preview.php
+        run: php -l ebook-preview.php && php -l ebook-share.php
 
       - name: Deploy current protected release
         if: steps.latest.outputs.deploy == 'true'
@@ -386,6 +386,7 @@ jobs:
 
           # Upload the handler before enabling its rewrite rule.
           upload "ebook-preview.php"
+          upload "ebook-share.php"
 
           printf '%s
           ' "$CHANGED" | sed '/^[[:space:]]*$/d' | sort -u | while IFS= read -r file; do
