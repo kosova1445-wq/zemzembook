@@ -384,6 +384,11 @@ jobs:
           assets/js/admin-free-library-integrated.js
           assets/css/free-library.css"
 
+          # Publish the catalogue thumbnails before the JavaScript that references them.
+          find assets/ebook-catalog-covers -maxdepth 1 -type f -name '*.webp' -print0 | while IFS= read -r -d '' file; do
+            upload "$file"
+          done
+
           # Upload the handler before enabling its rewrite rule.
           upload "ebook-preview.php"
           upload "ebook-share.php"
