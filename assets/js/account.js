@@ -160,9 +160,25 @@ function parseAuthHash() {
   }
 }
 
+
+const ACC_FREE_PENDING='zemzem_pending_free_ebook';
+function requestedFreeEbook(){
+  const params=new URLSearchParams(location.search);
+  if(params.has('view'))return null;
+  const valid=id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id||''));
+  const explicit=params.get('free_ebook');
+  if(explicit)return valid(explicit)?explicit:null;
+  try{const p=JSON.parse(localStorage.getItem(ACC_FREE_PENDING)||'null');if(valid(p?.id)&&Number.isFinite(p?.at)&&Date.now()-p.at>=0&&Date.now()-p.at<24*60*60*1000)return p.id}catch{}
+  return null;
+}
 function showAuth() {
   aq('#authPanel').hidden = false;
   aq('#accountPanel').hidden = true;
+  if(requestedFreeEbook()){
+    const h=aq('#authPanel .auth-copy h1'),p=aq('#authPanel .auth-copy p');
+    if(h)h.textContent='Kyçu për ta marrë librin falas';
+    if(p)p.textContent='Ke llogari? Hyr. Nëse nuk ke, regjistrohu falas dhe verifiko emailin për ta ruajtur librin në bibliotekën tënde.';
+  }
 }
 
 function showAccount() {
@@ -191,6 +207,8 @@ async function loadAccount() {
   try {
     const user = await getUser();
     if (!user?.id) throw new Error('Sesioni nuk është valid.');
+    const freeId=requestedFreeEbook();
+    if(freeId){location.replace('ebook.html?id='+encodeURIComponent(freeId)+'&claim=1');return;}
     showAccount();
     aq('#customerEmail').textContent = user.email || '';
     await Promise.all([loadProfile(), loadOrders(), loadAddresses(), loadWishlist(), loadMyEbooks(), loadEbookCenter()]);
