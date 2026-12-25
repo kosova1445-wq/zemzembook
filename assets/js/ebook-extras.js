@@ -6,7 +6,7 @@ let session=null,user=null,wishlist=new Set(),detailId='';
 const MODE_KEY='zemzem_ebook_cart_modes';
 function modes(){try{return JSON.parse(localStorage.getItem(MODE_KEY)||'{}')||{}}catch{return{}}}
 function setMode(id,data){const m=modes();m[String(id)]=data;localStorage.setItem(MODE_KEY,JSON.stringify(m))}
-function addModeToCart(id,type,recipientEmail){const books=window.ZemZemEbooks?.books||[];const b=books.find(x=>String(x.id)===String(id));if(!b)return;setMode(id,{purchase_type:type,recipient_email:recipientEmail||null});const ids=window.ZemZemEbooks?.getEbookCart?.()||[];if(!ids.includes(String(id)))ids.push(String(id));window.ZemZemEbooks?.setEbookCart?.(ids);toast(type==='rental'?'Rental u shtua në shportë.':type==='preorder'?'Pre-order u shtua në shportë.':type==='gift'?'Dhurata u shtua në shportë.':'eBook u shtua në shportë.');setTimeout(()=>location.href='ebook-checkout.html',180)}
+function addModeToCart(id,type,recipientEmail){const books=window.ZemZemEbooks?.books||[];const b=books.find(x=>String(x.id)===String(id));if(!b)return;if(window.ZemZemEbooks?.isFree?.(b)){if(type==='purchase')window.claimFreeEbook?.(id);return}setMode(id,{purchase_type:type,recipient_email:recipientEmail||null});const ids=window.ZemZemEbooks?.getEbookCart?.()||[];if(!ids.includes(String(id)))ids.push(String(id));window.ZemZemEbooks?.setEbookCart?.(ids);toast(type==='rental'?'Rental u shtua në shportë.':type==='preorder'?'Pre-order u shtua në shportë.':type==='gift'?'Dhurata u shtua në shportë.':'eBook u shtua në shportë.');setTimeout(()=>location.href='ebook-checkout.html',180)}
 function read(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch{return null}}
 async function ensure(){session=read();if(!session?.access_token)return false;try{const r=await fetch(URL+'/auth/v1/user',{headers:{apikey:KEY,Authorization:'Bearer '+session.access_token},cache:'no-store'});if(!r.ok)return false;user=await r.json();return !!user?.id}catch{return false}}
 async function api(path,{method='GET',body,prefer,auth=true}={}){const h={apikey:KEY};if(auth&&session?.access_token)h.Authorization='Bearer '+session.access_token;if(body!==undefined)h['Content-Type']='application/json';if(prefer)h.Prefer=prefer;const r=await fetch(URL+'/rest/v1/'+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch{d=t}if(!r.ok)throw new Error(d?.message||d?.error||'Gabim');return d}
@@ -64,7 +64,7 @@ async function renderRecommendationsAndExtras(){
 function decorateCommerceOptions(){
   if(!detailId)return;const books=window.ZemZemEbooks?.books||[],b=books.find(x=>String(x.id)===String(detailId));if(!b)return;
   const panel=$('#ebookDetail .ebook-buy-panel');if(!panel||panel.querySelector('[data-ebook-commerce-options]')||wishlist.has('__owned__'+detailId))return;
-  const owned=window.ZemZemEbooks?.owned?.has?.(String(detailId));if(owned)return;
+  const owned=window.ZemZemEbooks?.owned?.has?.(String(detailId));if(owned||window.ZemZemEbooks?.isFree?.(b)||panel.hasAttribute('data-ebook-free'))return;
   const rows=[];
   rows.push('<button class="btn btn-primary" type="button" data-mode-buy>Bli tani</button>');
   if(b.rental_enabled&&Number(b.rental_price||0)>0)rows.push('<button class="btn btn-light" type="button" data-mode-rental>Qira '+money(b.rental_price)+' · '+Number(b.rental_days||0)+' ditë</button>');
