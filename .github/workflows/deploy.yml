@@ -111,7 +111,7 @@ jobs:
 
       - name: Validate eBook preview PHP
         if: steps.latest.outputs.deploy == 'true'
-        run: php -l ebook-preview.php && php -l ebook-share.php
+        run: php -l ebook-preview.php && php -l ebook-share.php && php -l ebook-hosting-pilot.php
 
       - name: Deploy current protected release
         if: steps.latest.outputs.deploy == 'true'
