@@ -218,6 +218,21 @@ jobs:
             fi
           done
 
+          if [[ "${COMMIT_MESSAGE:-}" == *"[native-catalog-order]"* ]]; then
+            # Deploy only the catalogue order patch; keep the existing guarded release process.
+            if printf '%s\n' "$CHANGED" | grep -Ev '^(assets/js/ebooks.js|ebooks.html|ebook.html|\.github/workflows/deploy.yml|)$' | grep -q .; then
+              echo "Catalogue order patch contains unexpected files"; exit 1
+            fi
+            node --check assets/js/ebooks.js
+            upload "assets/js/ebooks.js"
+            upload "ebooks.html"
+            upload "ebook.html"
+            upload "release-history.json"
+            upload "release.json"
+            echo "Targeted catalogue newest-first patch deployed."
+            exit 0
+          fi
+
           # Keep the safe book-create helper in the live admin without changing the classic admin design.
           ADMIN_BOOK_HELPER_TAG='<script src="assets/js/admin-book-helper.js?v=2"></script>'
           if [ -f admin.html ] && ! grep -Fq 'assets/js/admin-book-helper.js' admin.html; then
