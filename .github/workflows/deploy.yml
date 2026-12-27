@@ -51,7 +51,7 @@ jobs:
           test -n "$FTP_PORT"
           test -n "$FTP_SERVER_DIR"
 
-      - name: Verify and activate native hosting before any public uploads
+      - name: Verify native hosting through one-time protected activation
         if: steps.latest.outputs.deploy == 'true'
         env:
           FTP_SERVER: quebec.us.hostns.io
@@ -64,69 +64,51 @@ jobs:
           set -euo pipefail
           umask 077
           python3 - <<'PY'
-          import base64,ftplib,io,json,os,ssl,time,urllib.request,urllib.error,posixpath
+          import hashlib,ftplib,io,json,os,secrets,ssl,time,urllib.request,urllib.error,pathlib
           BASE='https://zemzem.al/native-api-stage'
-          TARGET=BASE+'/functions/v1/ebook-paypal-webhook'
-          SOURCE='https://ysvtrhizgcioyycwlkrk.supabase.co/functions/v1/ebook-paypal-webhook'
           def http(url,method='GET',headers=None,data=None):
               try:
-                  with urllib.request.urlopen(urllib.request.Request(url,method=method,headers=headers or {},data=data),timeout=20) as r:
+                  with urllib.request.urlopen(urllib.request.Request(url,method=method,headers=headers or {},data=data),timeout=25) as r:
                       return r.status,json.loads(r.read() or b'{}')
-              except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError,ValueError):
-                  return 0,{}
+              except urllib.error.HTTPError as e:
+                  try: return e.code,json.loads(e.read() or b'{}')
+                  except ValueError: return e.code,{}
+              except (urllib.error.URLError,TimeoutError,ValueError): return 0,{}
           def healthy():
               n,d=http(BASE+'/health')
               return n==200 and d.get('mode')=='native-live' and d.get('database') is True and d.get('roleConnections') is True
-          # Reuse the account's existing authorized FTP deployment connection.
-          # The private application is a sibling of the existing public deployment folder.
-          # No credential content is printed, committed, uploaded to the public site, or saved as an artifact.
+          token=secrets.token_urlsafe(48)
+          name='native-cutover-'+secrets.token_hex(12)+'.php'
+          script=pathlib.Path('.github/native-cutover.template').read_text().replace('__CUTOVER_TOKEN_HASH__',hashlib.sha256(token.encode()).hexdigest()).replace('__CUTOVER_EXPIRY__',str(int(time.time())+600))
           ftp=ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=25)
+          uploaded=False
           try:
               ftp.connect(os.environ['FTP_SERVER'],int(os.environ['FTP_PORT']))
               ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
               ftp.prot_p()
-              public=os.environ['FTP_SERVER_DIR'].rstrip('/')
-              home=posixpath.dirname(public) if public else ''
-              private=posixpath.join(home or '/', 'zemzem_native_stage')
-              ftp.cwd(private)
-              buf=io.BytesIO()
-              ftp.retrbinary('RETR stage-config.json',buf.write)
-              cfg=json.loads(buf.getvalue())
-              required=('ZEMZEM_STAGE_GATE','ZEMZEM_JWT_SECRET','ZEMZEM_MAIL_SECRET','PAYPAL_CLIENT_ID','PAYPAL_CLIENT_SECRET','PAYPAL_WEBHOOK_ID')
-              if not all(cfg.get(k) for k in required): raise RuntimeError('Native private configuration incomplete')
+              ftp.cwd(os.environ['FTP_SERVER_DIR'])
+              ftp.storbinary('STOR '+name,io.BytesIO(script.encode()))
+              uploaded=True
+              endpoint='https://www.zemzem.al/'+name
+              hdr={'X-Zemzem-Cutover':token,'Content-Type':'application/json'}
               if not healthy():
-                  cfg.update(ZEMZEM_PRODUCTION_ENABLED='true',ZEMZEM_STAGE_ONLY='false',ZEMZEM_MAIL_ENABLED='true')
-                  ftp.storbinary('STOR stage-config.json',io.BytesIO(json.dumps(cfg,separators=(',',':')).encode()))
-                  try: ftp.sendcmd('SITE CHMOD 600 stage-config.json')
-                  except ftplib.error_perm: pass  # Overwriting the existing private 0600 file preserves its mode.
-                  try: ftp.cwd('tmp')
-                  except ftplib.error_perm:
-                      ftp.mkd('tmp');ftp.cwd('tmp')
-                  ftp.storbinary('STOR restart.txt',io.BytesIO(str(time.time()).encode()))
-                  for _ in range(12):
-                      time.sleep(5)
+                  n,d=http(endpoint,'POST',hdr,b'{"action":"activate"}')
+                  if n!=200 or d.get('ok') is not True: raise RuntimeError('Native mode activation rejected; public deploy withheld (HTTP '+str(n)+')')
+                  for _ in range(15):
+                      time.sleep(4)
                       if healthy(): break
               if not healthy(): raise RuntimeError('Native-live health not verified; public deploy withheld')
+              n,cat=http(BASE+'/rest/v1/storefront_ebooks?select=id,cover_url&limit=100')
+              if n!=200 or not isinstance(cat,list) or not cat: raise RuntimeError('Native catalogue verification failed; public deploy withheld')
+              n,d=http(endpoint,'POST',hdr,b'{"action":"webhook"}')
+              if n!=200 or d.get('webhook')!='native-verified': raise RuntimeError('Payment callback verification failed; public deploy withheld (HTTP '+str(n)+')')
+              print('Native production health, catalogue and existing payment callback verified. Public uploads may proceed.')
           finally:
+              if uploaded:
+                  try: ftp.delete(name)
+                  except Exception: print('Temporary activation handler expired within 10 minutes; cleanup should be verified.')
               try: ftp.quit()
               except Exception: ftp.close()
-          n,cat=http(BASE+'/rest/v1/storefront_ebooks?select=id,cover_url&limit=100')
-          if n!=200 or not isinstance(cat,list) or not cat: raise RuntimeError('Native catalogue verification failed; public deploy withheld')
-          # Move the existing webhook, preserving the ID and subscription events.
-          # No order, charge, capture, or refund is created by this cutover step.
-          auth=base64.b64encode((cfg['PAYPAL_CLIENT_ID']+':'+cfg['PAYPAL_CLIENT_SECRET']).encode()).decode()
-          s,t=http('https://api-m.paypal.com/v1/oauth2/token','POST',{'Authorization':'Basic '+auth,'Content-Type':'application/x-www-form-urlencoded'},b'grant_type=client_credentials')
-          if s!=200 or not t.get('access_token'): raise RuntimeError('Payment authentication not verified; public deploy withheld')
-          hdr={'Authorization':'Bearer '+t['access_token'],'Content-Type':'application/json'}
-          hook='https://api-m.paypal.com/v1/notifications/webhooks/'+cfg['PAYPAL_WEBHOOK_ID']
-          s,h=http(hook,headers=hdr)
-          if s!=200 or h.get('id')!=cfg['PAYPAL_WEBHOOK_ID'] or h.get('url') not in (SOURCE,TARGET): raise RuntimeError('Unexpected payment callback; public deploy withheld')
-          if h['url']!=TARGET:
-              s,_=http(hook,'PATCH',hdr,json.dumps([{'op':'replace','path':'/url','value':TARGET}]).encode())
-              if s not in (200,204): raise RuntimeError('Payment callback update unconfirmed; public deploy withheld')
-          s,h=http(hook,headers=hdr)
-          if s!=200 or h.get('url')!=TARGET: raise RuntimeError('Payment callback verification failed; public deploy withheld')
-          print('Native production health, catalogue and existing payment callback verified. Public uploads may proceed.')
           PY
 
       - name: Generate dynamic sitemap
@@ -292,6 +274,8 @@ jobs:
           touch admin.html assets/js/admin-intelligence-suite.js assets/js/admin-growth-advanced.js assets/js/admin-experience-automation.js
 
           # Always republish the complete protected production set.
+          CHANGED="$CHANGED
+          $(git ls-files | grep -E '^[^/]+\.(html|php|js|webmanifest)$|^assets/')"
           CHANGED="$CHANGED
           .htaccess
           rss.php
