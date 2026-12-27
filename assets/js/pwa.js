@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB_URL='https://zemzem.al/native-api-stage',SB_KEY='zemzem-native-public';
+const SB_URL='https://www.zemzem.al/native-api-stage',SB_KEY='zemzem-native-public';
 let deferred=null;
 function sid(){let s=localStorage.getItem('zemzem_runtime_session');if(!s){s=crypto.randomUUID();localStorage.setItem('zemzem_runtime_session',s)}return s}
 function telemetry(event_type){try{fetch(SB_URL+'/functions/v1/storefront-telemetry',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({kind:'pwa',event_type,platform:navigator.userAgentData?.platform||navigator.platform||'',session_id:sid()}),keepalive:true})}catch{}}

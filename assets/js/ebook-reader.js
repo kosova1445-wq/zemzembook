@@ -1,7 +1,7 @@
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.worker.min.mjs';
 
-const SB_URL='https://zemzem.al/native-api-stage';
+const SB_URL='https://www.zemzem.al/native-api-stage';
 const SB_KEY='zemzem-native-public';
 const SESSION_KEY='zemzem_customer_session';
 const $=s=>document.querySelector(s);

@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public';
+const SB='https://www.zemzem.al/native-api-stage',KEY='zemzem-native-public';
 const sent=new Set();
 const device=matchMedia('(max-width:700px)').matches?'mobile':'desktop';
 function rating(name,v){if(name==='LCP')return v<=2500?'good':v<=4000?'needs-improvement':'poor';if(name==='INP')return v<=200?'good':v<=500?'needs-improvement':'poor';if(name==='CLS')return v<=.1?'good':v<=.25?'needs-improvement':'poor';if(name==='TTFB')return v<=800?'good':v<=1800?'needs-improvement':'poor';return''}

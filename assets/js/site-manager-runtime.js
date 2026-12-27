@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 if(window.__zzSiteManagerRuntime)return;window.__zzSiteManagerRuntime=1;
-const SB_URL='https://zemzem.al/native-api-stage';
+const SB_URL='https://www.zemzem.al/native-api-stage';
 const SB_KEY='zemzem-native-public';
 let CFG=null,applying=false,observer=null;
 const path=()=>location.pathname.split('/').pop()||'index.html';

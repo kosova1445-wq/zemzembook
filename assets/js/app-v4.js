@@ -1,4 +1,4 @@
-const SUPABASE_URL='https://zemzem.al/native-api-stage';
+const SUPABASE_URL='https://www.zemzem.al/native-api-stage';
 const SUPABASE_PUBLISHABLE_KEY='zemzem-native-public';
 
 const FALLBACK_BOOKS=[

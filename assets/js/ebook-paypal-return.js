@@ -1,4 +1,4 @@
-const ER_URL='https://zemzem.al/native-api-stage';
+const ER_URL='https://www.zemzem.al/native-api-stage';
 const ER_KEY='zemzem-native-public';
 const ER_SESSION='zemzem_customer_session',ER_CART='zemzem_ebook_cart',ER_TOKEN='zemzem_ebook_checkout_token';
 const erq=s=>document.querySelector(s);

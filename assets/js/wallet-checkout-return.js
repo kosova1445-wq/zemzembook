@@ -1,5 +1,5 @@
 (()=>{
-const SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public',SESSION='zemzem_customer_session';
+const SB='https://www.zemzem.al/native-api-stage',KEY='zemzem-native-public',SESSION='zemzem_customer_session';
 const $=s=>document.querySelector(s);
 function read(){try{return JSON.parse(localStorage.getItem(SESSION)||'null')}catch{return null}}
 async function ensure(){let s=read();if(!s?.access_token)return null;if((s.expires_at||0)-Math.floor(Date.now()/1000)<90&&s.refresh_token){const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});if(!r.ok)return null;const d=await r.json();s={access_token:d.access_token,refresh_token:d.refresh_token||s.refresh_token,expires_at:Math.floor(Date.now()/1000)+(Number(d.expires_in)||3600),user:d.user||s.user};localStorage.setItem(SESSION,JSON.stringify(s))}return s}

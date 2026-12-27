@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 if(window.__zzFreeLibraryManager)return;window.__zzFreeLibraryManager=1;
-const SB='https://zemzem.al/native-api-stage';
+const SB='https://www.zemzem.al/native-api-stage';
 const KEY='zemzem-native-public';
 const q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));

@@ -1,7 +1,7 @@
 /* ZemZem consent-aware storefront funnel v1 */
 (()=>{
   'use strict';
-  const URL='https://zemzem.al/native-api-stage/functions/v1/storefront-event';
+  const URL='https://www.zemzem.al/native-api-stage/functions/v1/storefront-event';
   const KEY='zemzem-native-public',CONSENT='zemzem_analytics_consent',SID='zemzem_funnel_session';
   const consent=()=>localStorage.getItem(CONSENT)==='granted';
   const sessionId=()=>{let id=localStorage.getItem(SID)||'';if(!/^[0-9a-f-]{36}$/i.test(id)){id=crypto.randomUUID();localStorage.setItem(SID,id)}return id};

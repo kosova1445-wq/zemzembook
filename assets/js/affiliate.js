@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const KEY='zemzem_affiliate_ref',SESSION='zemzem_affiliate_session',DAYS=30;
-const SB_URL='https://zemzem.al/native-api-stage',SB_KEY='zemzem-native-public';
+const SB_URL='https://www.zemzem.al/native-api-stage',SB_KEY='zemzem-native-public';
 function sess(){let s=localStorage.getItem(SESSION);if(!s){s=crypto.randomUUID();localStorage.setItem(SESSION,s)}return s}
 function get(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(!x||!x.code||Date.now()>x.expires){localStorage.removeItem(KEY);return null}return x}catch{return null}}
 function set(code){const x={code:String(code||'').trim().toUpperCase(),expires:Date.now()+DAYS*864e5};localStorage.setItem(KEY,JSON.stringify(x));window.ZemZemAffiliate=x;return x}

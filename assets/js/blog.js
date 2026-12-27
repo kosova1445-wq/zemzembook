@@ -1,5 +1,5 @@
 (()=>{
-  const SB_URL='https://zemzem.al/native-api-stage';
+  const SB_URL='https://www.zemzem.al/native-api-stage';
   const SB_KEY='zemzem-native-public';
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));

@@ -3,7 +3,7 @@
   if(document.querySelector('[data-zemzem-whatsapp]'))return;
   const keys=['whatsapp','messenger','telegram','viber'],defaults={whatsapp:{enabled:true,label:'Na shkruaj',value:'41786044792'},messenger:{enabled:true,label:'Messenger',value:'https://m.me/zemzemhouse'},telegram:{enabled:true,label:'Telegram',value:'41786044792'},viber:{enabled:true,label:'Viber',value:'41786044792'},custom:[]};
   let settings=defaults;
-  try{const r=await fetch('https://zemzem.al/native-api-stage/rest/v1/site_content?key=eq.social_contacts&select=content&limit=1',{headers:{apikey:'zemzem-native-public'},cache:'no-store'});if(r.ok){const rows=await r.json(),saved=rows?.[0]?.content||{};settings={...Object.fromEntries(keys.map(k=>[k,{...defaults[k],...(saved[k]||{})}])),custom:Array.isArray(saved.custom)?saved.custom:[]}}}catch(e){console.warn('Social contacts fallback',e)}
+  try{const r=await fetch('https://www.zemzem.al/native-api-stage/rest/v1/site_content?key=eq.social_contacts&select=content&limit=1',{headers:{apikey:'zemzem-native-public'},cache:'no-store'});if(r.ok){const rows=await r.json(),saved=rows?.[0]?.content||{};settings={...Object.fromEntries(keys.map(k=>[k,{...defaults[k],...(saved[k]||{})}])),custom:Array.isArray(saved.custom)?saved.custom:[]}}}catch(e){console.warn('Social contacts fallback',e)}
   const digits=v=>String(v||'').replace(/\D/g,'');
   const phone=digits(settings.whatsapp.value)||defaults.whatsapp.value;
   const message=`Përshëndetje ZemZem! Kam një pyetje rreth: ${document.title}\n${location.href}`;

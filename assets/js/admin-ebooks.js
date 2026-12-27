@@ -1,4 +1,4 @@
-const EB_URL='https://zemzem.al/native-api-stage';
+const EB_URL='https://www.zemzem.al/native-api-stage';
 const EB_KEY='zemzem-native-public';
 const EB_EMAIL='tamarillot@gmail.com';
 const EB_SESSION_KEY='zemzem_admin_session';

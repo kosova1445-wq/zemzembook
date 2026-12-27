@@ -1,4 +1,4 @@
-const FL_URL='https://zemzem.al/native-api-stage';
+const FL_URL='https://www.zemzem.al/native-api-stage';
 const FL_KEY='zemzem-native-public';
 const FL_SESSION_KEY='zemzem_customer_session';
 let FL_BOOKS=[];

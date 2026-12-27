@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB='https://zemzem.al/native-api-stage';
+const SB='https://www.zemzem.al/native-api-stage';
 const KEY='zemzem-native-public';
 const q=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));

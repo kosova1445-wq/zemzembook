@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public';
+const SB='https://www.zemzem.al/native-api-stage',KEY='zemzem-native-public';
 const DEF=[
  {key:'feature_strip',visible:true},{key:'collection_rail',visible:true},{key:'why',visible:true},{key:'trending',visible:true},
  {key:'authors',visible:true},{key:'editorial',visible:true},{key:'featured_collection',visible:true},{key:'promo_banner',visible:true},
@@ -45,7 +45,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 ;(()=>{
   if(window.__zzHomepageCommandRuntime)return;window.__zzHomepageCommandRuntime=1;
-  const SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public';
+  const SB='https://www.zemzem.al/native-api-stage',KEY='zemzem-native-public';
   const q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)],esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   function sid(){let id=localStorage.getItem('zz_home_session');if(!id){id=crypto.randomUUID?.()||('00000000-0000-4000-8000-'+Math.random().toString(16).slice(2,14).padEnd(12,'0'));localStorage.setItem('zz_home_session',id)}return id}
   function ok(c){if(!c?.active)return false;const mobile=matchMedia('(max-width:700px)').matches;if(c.device==='desktop'&&mobile)return false;if(c.device==='mobile'&&!mobile)return false;const n=Date.now(),s=c.start_at?new Date(c.start_at).getTime():0,e=c.end_at?new Date(c.end_at).getTime():0;if(s&&n<s)return false;if(e&&n>e)return false;return true}
@@ -61,7 +61,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 ;(()=>{
   if(window.__zzFeatureStripRuntime)return;window.__zzFeatureStripRuntime=1;
-  const SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public';
+  const SB='https://www.zemzem.al/native-api-stage',KEY='zemzem-native-public';
   const q=(s,r=document)=>r.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   const DEF={visible:true,device:'all',mode:'marquee',direction:'left',speed:'normal',pause_on_hover:true,background:'#ffffff',cards:[
     {icon:'🚚',title:'Dërgesë rajonale',description:'Kosovë 3 € · Shqipëri 6 € · Maqedoni 6 €',background:'#dfefff',href:'',visible:true},

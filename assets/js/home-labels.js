@@ -1,6 +1,6 @@
 (()=>{
   'use strict';
-  const SB_URL='https://zemzem.al/native-api-stage';
+  const SB_URL='https://www.zemzem.al/native-api-stage';
   const SB_KEY='zemzem-native-public';
   const defaults={
     hero_label_1:'ZemZem Select',hero_label_2:'Editor’s Pick',hero_label_3:'Featured',

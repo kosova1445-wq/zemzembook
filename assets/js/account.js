@@ -1,4 +1,4 @@
-const ACC_SB_URL = 'https://zemzem.al/native-api-stage';
+const ACC_SB_URL = 'https://www.zemzem.al/native-api-stage';
 const ACC_SB_KEY = 'zemzem-native-public';
 const ACC_SESSION_KEY = 'zemzem_customer_session';
 

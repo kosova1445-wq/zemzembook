@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public';
+const SB='https://www.zemzem.al/native-api-stage',KEY='zemzem-native-public';
 let cfg={flags:{},shipping:[]};
 function enabled(k,def=true){const x=cfg.flags?.[k];return x?x.enabled!==false:def}
 async function load(){

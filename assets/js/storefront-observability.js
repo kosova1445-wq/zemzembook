@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public';
+const SB='https://www.zemzem.al/native-api-stage',KEY='zemzem-native-public';
 const sid=()=>{let x=sessionStorage.getItem('zemzem_obs_session');if(!x){x=crypto.randomUUID();sessionStorage.setItem('zemzem_obs_session',x)}return x};
 function post(name,body){fetch(SB+'/functions/v1/'+name,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(()=>{})}
 function logError(message,context={}){post('client-error',{source:'storefront',severity:'error',message:String(message||'Gabim i panjohur').slice(0,1000),context,session_id:sid(),url:location.href})}

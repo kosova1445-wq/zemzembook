@@ -1,4 +1,4 @@
-const EBO_URL='https://zemzem.al/native-api-stage';
+const EBO_URL='https://www.zemzem.al/native-api-stage';
 const EBO_KEY='zemzem-native-public';
 const EBO_SESSION_KEY='zemzem_admin_session';
 let eboOrders=[],eboItems=[],eboEntitlements=[],eboDownloads=[],eboAudit=[],eboActiveOrder=null;

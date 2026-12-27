@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 if(window.__zzFreeLibraryVisibility)return;window.__zzFreeLibraryVisibility=1;
-const SB='https://zemzem.al/native-api-stage';
+const SB='https://www.zemzem.al/native-api-stage';
 const KEY='zemzem-native-public';
 window.__zzFreeLibraryPublicEnabled=false;
 const style=document.createElement('style');

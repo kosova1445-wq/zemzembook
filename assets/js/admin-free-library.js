@@ -1,4 +1,4 @@
-const AFL_URL='https://zemzem.al/native-api-stage';
+const AFL_URL='https://www.zemzem.al/native-api-stage';
 const AFL_KEY='zemzem-native-public';
 const AFL_SESSION_KEY='zemzem_admin_session';
 let AFL_SESSION=null,AFL_ROWS=[],AFL_FILTER='pending';

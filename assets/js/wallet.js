@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public',SESSION='zemzem_customer_session';
+const SB='https://www.zemzem.al/native-api-stage',KEY='zemzem-native-public',SESSION='zemzem_customer_session';
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])),money=v=>Number(v||0).toFixed(2)+' €';
 let session=null;
 function read(){try{return JSON.parse(localStorage.getItem(SESSION)||'null')}catch{return null}}

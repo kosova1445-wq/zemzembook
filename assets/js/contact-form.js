@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB='https://zemzem.al/native-api-stage/functions/v1/contact-message';
+const SB='https://www.zemzem.al/native-api-stage/functions/v1/contact-message';
 const KEY='zemzem-native-public';
 function init(){document.querySelectorAll('[data-zemzem-contact-form]').forEach(form=>{
   if(form.dataset.bound)return;form.dataset.bound='1';

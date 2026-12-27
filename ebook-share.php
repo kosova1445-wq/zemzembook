@@ -9,7 +9,7 @@ $isImageRequest = isset($_GET['image']) && $_GET['image'] === '1';
 if (!is_string($id) || !preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i', $id)) { if ($isImageRequest) { http_response_code(404); exit; } echo $template; exit; }
 $base = 'https://www.zemzem.al';
 $canonical = $base . '/ebook.html?id=' . rawurlencode(strtolower($id));
-$api = 'https://zemzem.al/native-api-stage/rest/v1/storefront_ebooks?select=id,title,author_name,short_description,description,cover_url,social_image_url&id=eq.' . rawurlencode($id) . '&limit=1';
+$api = 'https://www.zemzem.al/native-api-stage/rest/v1/storefront_ebooks?select=id,title,author_name,short_description,description,cover_url,social_image_url&id=eq.' . rawurlencode($id) . '&limit=1';
 $key = 'zemzem-native-public';
 $headers = ['apikey: ' . $key, 'Accept: application/json'];
 $raw = false;
@@ -37,7 +37,7 @@ function zz_image($value) {
 /** Only public cover objects on the project's fixed storage host may be fetched. */
 function zz_public_cover($url) {
     $p = parse_url($url);
-    if (!is_array($p) || ($p['scheme'] ?? '') !== 'https' || strtolower($p['host'] ?? '') !== 'zemzem.al'
+    if (!is_array($p) || ($p['scheme'] ?? '') !== 'https' || !in_array(strtolower($p['host'] ?? ''), ['zemzem.al','www.zemzem.al'], true)
         || isset($p['user']) || isset($p['pass']) || isset($p['port']) || isset($p['fragment'])) return false;
     $path = rawurldecode($p['path'] ?? '');
     if (strpos($path, '/native-api-stage/storage/v1/object/public/ebook-covers/') !== 0 || in_array('..', explode('/', $path), true) || strpos($path, chr(92)) !== false || preg_match('/[\x00-\x1f]/', $path)) return false;

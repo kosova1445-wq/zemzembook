@@ -1,7 +1,7 @@
 (function(){
   'use strict';
 
-  const SITE_URL='https://zemzem.al/native-api-stage';
+  const SITE_URL='https://www.zemzem.al/native-api-stage';
   const SITE_KEY='zemzem-native-public';
   const safeHref=v=>{const s=String(v||'').trim();if(!s)return '#';if(/^(javascript|data):/i.test(s))return '#';return s};
   const setSiteText=(sel,val)=>{const e=document.querySelector(sel);if(e&&typeof val==='string'&&val.trim())e.textContent=val.trim()};

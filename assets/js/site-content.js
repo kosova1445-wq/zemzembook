@@ -1,5 +1,5 @@
 (()=>{
-  const SB_URL='https://zemzem.al/native-api-stage';
+  const SB_URL='https://www.zemzem.al/native-api-stage';
   const SB_KEY='zemzem-native-public';
   const safeHref=v=>{const s=String(v||'').trim();if(!s)return '#';if(/^(javascript|data):/i.test(s))return '#';return s};
   const safeImage=v=>{const s=String(v||'').trim();return /^(https:\/\/|assets\/|\.\.?\/)/i.test(s)?s:''};

@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB_URL='https://zemzem.al/native-api-stage',SB_KEY='zemzem-native-public';
+const SB_URL='https://www.zemzem.al/native-api-stage',SB_KEY='zemzem-native-public';
 const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const money=n=>Number(n||0).toFixed(2)+' €';
 if(/\/(admin|admin-ebooks)\.html$/i.test(location.pathname))return;

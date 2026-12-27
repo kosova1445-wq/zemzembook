@@ -2,8 +2,8 @@
 header('Content-Type: application/xml; charset=UTF-8');
 header('Cache-Control: public, max-age=900');
 $base='https://www.zemzem.al';
-$blogApi='https://zemzem.al/native-api-stage/rest/v1/blog_posts?select=slug,updated_at,published_at,created_at&status=eq.published&order=published_at.desc.nullslast,created_at.desc&limit=500';
-$bookApi='https://zemzem.al/native-api-stage/rest/v1/storefront_ebooks?select=id,created_at&order=created_at.desc&limit=1000';
+$blogApi='https://www.zemzem.al/native-api-stage/rest/v1/blog_posts?select=slug,updated_at,published_at,created_at&status=eq.published&order=published_at.desc.nullslast,created_at.desc&limit=500';
+$bookApi='https://www.zemzem.al/native-api-stage/rest/v1/storefront_ebooks?select=id,created_at&order=created_at.desc&limit=1000';
 $key='zemzem-native-public';
 function get_json($url,$key){
   if(function_exists('curl_init')){

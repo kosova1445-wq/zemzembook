@@ -41,7 +41,7 @@ async function preview(id){
     const s=JSON.parse(sessionStorage.getItem('zemzem_admin_session')||'null');
     if(!s?.access_token)throw new Error('Sesioni ka skaduar');
     const path=r.pdf_path.split('/').map(encodeURIComponent).join('/');
-    const res=await fetch('https://zemzem.al/native-api-stage/storage/v1/object/authenticated/free-library-pdfs/'+path,{headers:{apikey:'zemzem-native-public',Authorization:'Bearer '+s.access_token}});
+    const res=await fetch('https://www.zemzem.al/native-api-stage/storage/v1/object/authenticated/free-library-pdfs/'+path,{headers:{apikey:'zemzem-native-public',Authorization:'Bearer '+s.access_token}});
     if(!res.ok)throw new Error('PDF nuk u hap.');
     const blob=await res.blob(),url=URL.createObjectURL(blob);window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),60000);
   }catch(e){if(typeof window.toast==='function')window.toast(e.message,'error');else alert(e.message)}
