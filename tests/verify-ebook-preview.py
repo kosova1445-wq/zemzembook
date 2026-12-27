@@ -68,7 +68,7 @@ def image_size(data):
             i+=length
     raise AssertionError('Unsupported or invalid public image')
 
-_, raw = fetch(API+'?select=id,title,cover_url,social_image_url&cover_url=not.is.null&limit=100',
+_, raw = fetch(API+'?select=id,title,cover_url,social_image_url&limit=100',
                {'apikey':PUB,'Accept':'application/json'})
 books = json.loads(raw)
 known = next((b for b in books if b['id']=='e318767f-0606-4d69-b44b-c5d869391a17'),None)
