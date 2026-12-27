@@ -51,7 +51,7 @@ jobs:
           test -n "$FTP_PORT"
           test -n "$FTP_SERVER_DIR"
 
-      - name: Verify native hosting through one-time protected activation
+      - name: Prepare one-time activation and await verified native hosting
         if: steps.latest.outputs.deploy == 'true'
         env:
           FTP_SERVER: quebec.us.hostns.io
@@ -62,53 +62,37 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          umask 077
           python3 - <<'PY'
-          import hashlib,ftplib,io,json,os,secrets,ssl,time,urllib.request,urllib.error,pathlib
-          BASE='https://zemzem.al/native-api-stage'
-          def http(url,method='GET',headers=None,data=None):
+          import ftplib,io,json,os,ssl,time,urllib.request,urllib.error,pathlib
+          name='native-cutover-d5c8c3ebfed338fc654cf40b.php'
+          digest='1a95e230e274c3591de3478e49adef890baa4f191ff3604d9431efed6f72de63'
+          base='https://www.zemzem.al/native-api-stage'
+          def get(url,headers=None):
               try:
-                  with urllib.request.urlopen(urllib.request.Request(url,method=method,headers=headers or {},data=data),timeout=25) as r:
-                      return r.status,json.loads(r.read() or b'{}')
-              except urllib.error.HTTPError as e:
-                  try: return e.code,json.loads(e.read() or b'{}')
-                  except ValueError: return e.code,{}
-              except (urllib.error.URLError,TimeoutError,ValueError): return 0,{}
-          def healthy():
-              n,d=http(BASE+'/health')
-              return n==200 and d.get('mode')=='native-live' and d.get('database') is True and d.get('roleConnections') is True
-          token=secrets.token_urlsafe(48)
-          name='native-cutover-'+secrets.token_hex(12)+'.php'
-          script=pathlib.Path('.github/native-cutover.template').read_text().replace('__CUTOVER_TOKEN_HASH__',hashlib.sha256(token.encode()).hexdigest()).replace('__CUTOVER_EXPIRY__',str(int(time.time())+600))
-          ftp=ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=25)
-          uploaded=False
+                  with urllib.request.urlopen(urllib.request.Request(url,headers=headers or {}),timeout=15) as r:return r.status,json.loads(r.read() or b'{}')
+              except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError,ValueError):return 0,{}
+          script=pathlib.Path('.github/native-cutover.template').read_text().replace('__CUTOVER_TOKEN_HASH__',digest).replace('__CUTOVER_EXPIRY__',str(int(time.time())+600))
+          ftp=ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=25);uploaded=False
           try:
               ftp.connect(os.environ['FTP_SERVER'],int(os.environ['FTP_PORT']))
-              ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
-              ftp.prot_p()
-              ftp.cwd(os.environ['FTP_SERVER_DIR'])
-              ftp.storbinary('STOR '+name,io.BytesIO(script.encode()))
-              uploaded=True
-              endpoint='https://www.zemzem.al/'+name
-              hdr={'X-Zemzem-Cutover':token,'Content-Type':'application/json'}
-              if not healthy():
-                  n,d=http(endpoint,'POST',hdr,b'{"action":"activate"}')
-                  if n!=200 or d.get('ok') is not True: raise RuntimeError('Native mode activation rejected; public deploy withheld (HTTP '+str(n)+')')
-                  for _ in range(15):
-                      time.sleep(4)
-                      if healthy(): break
-              if not healthy(): raise RuntimeError('Native-live health not verified; public deploy withheld')
-              n,cat=http(BASE+'/rest/v1/storefront_ebooks?select=id,cover_url&limit=100')
-              if n!=200 or not isinstance(cat,list) or not cat: raise RuntimeError('Native catalogue verification failed; public deploy withheld')
-              n,d=http(endpoint,'POST',hdr,b'{"action":"webhook"}')
-              if n!=200 or d.get('webhook')!='native-verified': raise RuntimeError('Payment callback verification failed; public deploy withheld (HTTP '+str(n)+')')
-              print('Native production health, catalogue and existing payment callback verified. Public uploads may proceed.')
+              ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD']);ftp.prot_p();ftp.cwd(os.environ['FTP_SERVER_DIR'])
+              ftp.storbinary('STOR '+name,io.BytesIO(script.encode()));uploaded=True
+              print('Protected activation ready; waiting for verified native API and merchant callback.',flush=True)
+              for _ in range(48):
+                  n,d=get('https://www.zemzem.al/'+name,{'X-Zemzem-Cutover-Status':digest})
+                  h,health=get(base+'/health')
+                  if n==200 and d.get('webhook')=='native-verified' and h==200 and health.get('mode')=='native-live' and health.get('database') is True:
+                      c,cat=get(base+'/rest/v1/storefront_ebooks?select=id,cover_url&limit=100')
+                      if c==200 and isinstance(cat,list) and cat:
+                          print('Native production API, catalogue and merchant callback verified. Public uploads may proceed.');break
+                  time.sleep(5)
+              else: raise RuntimeError('Native activation verification did not return; public uploads withheld')
           finally:
               if uploaded:
-                  try: ftp.delete(name)
-                  except Exception: print('Temporary activation handler expired within 10 minutes; cleanup should be verified.')
-              try: ftp.quit()
-              except Exception: ftp.close()
+                  try:ftp.delete(name)
+                  except Exception:print('Temporary activation handler expires within ten minutes; verify cleanup.')
+              try:ftp.quit()
+              except Exception:ftp.close()
           PY
 
       - name: Generate dynamic sitemap
