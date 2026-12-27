@@ -1,5 +1,5 @@
-const EB_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-const EB_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const EB_URL='https://zemzem.al/native-api-stage';
+const EB_KEY='zemzem-native-public';
 const EB_EMAIL='tamarillot@gmail.com';
 const EB_SESSION_KEY='zemzem_admin_session';
 let ebSession=null,ebBooks=[],ebCategories=[],ebFiles=[],ebOrders=[],activeEbook=null,ebGeneratedEpubFile=null;
@@ -78,7 +78,7 @@ async function openEbookMediaPicker(targetId,previewId){
     wrap.hidden=false;
   }catch(e){ebToast(e.message||'Media Manager nuk u ngarkua','error')}
 }
-async function uploadDigitalFile(ebook,file){if(file.size>100*1024*1024)throw new Error(`${file.name}: maksimumi është 100 MB`);const ext=(file.name.split('.').pop()||'').toLowerCase();if(!['pdf','epub'].includes(ext))throw new Error(`${file.name}: lejohet vetëm PDF ose EPUB`);const format=ext,mime=ext==='pdf'?'application/pdf':'application/epub+zip';const old=ebFiles.filter(f=>f.ebook_id===ebook.id&&f.format===format&&f.is_active);const version=(Math.max(0,...ebFiles.filter(f=>f.ebook_id===ebook.id&&f.format===format).map(f=>Number(f.version)||0))+1);const path=`${ebook.id}/${format}/v${version}-${Date.now()}-${safeFileName(file.name)}`;await storageUpload('ebook-files',path,new File([file],file.name,{type:mime}));if(old.length)await api(`ebook_files?ebook_id=eq.${ebook.id}&format=eq.${format}&is_active=eq.true`,{method:'PATCH',body:{is_active:false,updated_at:new Date().toISOString()},prefer:'return=minimal'});await api('ebook_files',{method:'POST',body:{ebook_id:ebook.id,format,storage_path:path,original_filename:file.name,mime_type:mime,file_size_bytes:file.size,version,is_active:true},prefer:'return=representation'});return{format,version,isUpdate:old.length>0}}
+async function uploadDigitalFile(ebook,file){if(file.size>100*1024*1024)throw new Error(file.name+': maksimumi është 100 MB');const ext=(file.name.split('.').pop()||'').toLowerCase();if(!['pdf','epub'].includes(ext))throw new Error('Lejohet vetëm PDF ose EPUB');if(!await ensureSession())throw new Error('Duhet të kyçesh');const old=ebFiles.some(f=>f.ebook_id===ebook.id&&f.format===ext&&f.is_active);const query=new URLSearchParams({ebook_id:ebook.id,format:ext,filename:file.name});const r=await fetch(EB_URL+'/functions/v1/ebook-admin-upload?'+query,{method:'PUT',headers:{Authorization:'Bearer '+ebSession.access_token,'Content-Type':ext==='pdf'?'application/pdf':'application/epub+zip'},body:file});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Upload dështoi');return {format:ext,version:Number(d.file.version),isUpdate:old}}
 
 function setEbookConvertStatus(text,error=false){const el=q('#ebookConvertStatus');if(!el)return;el.textContent=text;el.style.color=error?'#9b3f3a':'#66767d'}
 function loadEbookScript(src,test){return new Promise((resolve,reject)=>{if(test())return resolve();const old=[...document.scripts].find(s=>s.src===src);if(old){old.addEventListener('load',resolve,{once:true});old.addEventListener('error',()=>reject(new Error('LIBRARY_LOAD_FAILED')),{once:true});return}const s=document.createElement('script');s.src=src;s.async=true;s.onload=resolve;s.onerror=()=>reject(new Error('LIBRARY_LOAD_FAILED'));document.head.appendChild(s)})}

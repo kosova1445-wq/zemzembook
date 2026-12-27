@@ -2,9 +2,9 @@
 header('Content-Type: application/xml; charset=UTF-8');
 header('Cache-Control: public, max-age=900');
 $base='https://www.zemzem.al';
-$blogApi='https://ysvtrhizgcioyycwlkrk.supabase.co/rest/v1/blog_posts?select=slug,updated_at,published_at,created_at&status=eq.published&order=published_at.desc.nullslast,created_at.desc&limit=500';
-$bookApi='https://ysvtrhizgcioyycwlkrk.supabase.co/rest/v1/books?select=id,updated_at,created_at&status=eq.published&order=updated_at.desc.nullslast,created_at.desc&limit=1000';
-$key='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+$blogApi='https://zemzem.al/native-api-stage/rest/v1/blog_posts?select=slug,updated_at,published_at,created_at&status=eq.published&order=published_at.desc.nullslast,created_at.desc&limit=500';
+$bookApi='https://zemzem.al/native-api-stage/rest/v1/storefront_ebooks?select=id,created_at&order=created_at.desc&limit=1000';
+$key='zemzem-native-public';
 function get_json($url,$key){
   if(function_exists('curl_init')){
     $ch=curl_init($url); curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>8,CURLOPT_HTTPHEADER=>['apikey: '.$key,'Accept: application/json']]); $out=curl_exec($ch); curl_close($ch);
@@ -30,7 +30,7 @@ foreach(get_json($blogApi,$key) as $p){
 foreach(get_json($bookApi,$key) as $b){
   $id=$b['id']??''; if(!$id)continue;
   $lm=$b['updated_at']??$b['created_at']??null;
-  echo '<url><loc>'.x($base.'/product.html?id='.rawurlencode($id)).'</loc>';
+  echo '<url><loc>'.x($base.'/ebook.html?id='.rawurlencode($id)).'</loc>';
   if($lm)echo '<lastmod>'.x(gmdate('Y-m-d',strtotime($lm))).'</lastmod>';
   echo '<changefreq>weekly</changefreq><priority>0.80</priority></url>';
 }

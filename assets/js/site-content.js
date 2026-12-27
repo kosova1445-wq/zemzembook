@@ -1,6 +1,6 @@
 (()=>{
-  const SB_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-  const SB_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+  const SB_URL='https://zemzem.al/native-api-stage';
+  const SB_KEY='zemzem-native-public';
   const safeHref=v=>{const s=String(v||'').trim();if(!s)return '#';if(/^(javascript|data):/i.test(s))return '#';return s};
   const safeImage=v=>{const s=String(v||'').trim();return /^(https:\/\/|assets\/|\.\.?\/)/i.test(s)?s:''};
   const categorySvg='<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v17h4.5A2.5 2.5 0 0 1 20 22z"/></svg>';

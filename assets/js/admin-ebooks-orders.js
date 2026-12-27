@@ -1,5 +1,5 @@
-const EBO_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-const EBO_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const EBO_URL='https://zemzem.al/native-api-stage';
+const EBO_KEY='zemzem-native-public';
 const EBO_SESSION_KEY='zemzem_admin_session';
 let eboOrders=[],eboItems=[],eboEntitlements=[],eboDownloads=[],eboAudit=[],eboActiveOrder=null;
 const eboQ=s=>document.querySelector(s),eboQA=s=>[...document.querySelectorAll(s)];

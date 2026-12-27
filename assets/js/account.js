@@ -1,5 +1,5 @@
-const ACC_SB_URL = 'https://ysvtrhizgcioyycwlkrk.supabase.co';
-const ACC_SB_KEY = 'sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const ACC_SB_URL = 'https://zemzem.al/native-api-stage';
+const ACC_SB_KEY = 'zemzem-native-public';
 const ACC_SESSION_KEY = 'zemzem_customer_session';
 
 let accSession = null;
@@ -415,11 +415,12 @@ async function loadMyEbooks() {
   }
 }
 
+function nativeEbookDevice(){let v=localStorage.getItem('zemzem_ebook_device_id')||'';if(!/^[a-z0-9-]{16,160}$/i.test(v)){v=(crypto.randomUUID?crypto.randomUUID():'zz-'+Date.now()+'-'+Math.random().toString(36).slice(2));localStorage.setItem('zemzem_ebook_device_id',v)}return {device_id:v,device_label:(navigator.platform||'Pajisje')}}
 async function downloadOwnedEbook(entitlementId, button) {
   const old = button?.textContent;
   if (button) { button.disabled = true; button.textContent = 'Duke përgatitur…'; }
   try {
-    const d = await aedge('ebook-download', {entitlement_id: entitlementId});
+    const d = await aedge('ebook-download', {entitlement_id: entitlementId,...nativeEbookDevice()});
     if (!d?.url) throw new Error('Linku i shkarkimit nuk u krijua.');
     const a = document.createElement('a');
     a.href = d.url;
@@ -446,7 +447,7 @@ async function sendOwnedEbookToKindle(entitlementId, button) {
   }
   if (button) { button.disabled = true; button.textContent = 'Duke përgatitur EPUB…'; }
   try {
-    const d = await aedge('ebook-download', {entitlement_id: entitlementId, format: 'epub'});
+    const d = await aedge('ebook-download', {entitlement_id: entitlementId, format: 'epub',...nativeEbookDevice()});
     if (!d?.url) throw new Error('EPUB-i për Kindle nuk u krijua.');
     const a = document.createElement('a');
     a.href = d.url;

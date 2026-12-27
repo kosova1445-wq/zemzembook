@@ -1,8 +1,8 @@
 (function(){
   'use strict';
 
-  const SITE_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-  const SITE_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+  const SITE_URL='https://zemzem.al/native-api-stage';
+  const SITE_KEY='zemzem-native-public';
   const safeHref=v=>{const s=String(v||'').trim();if(!s)return '#';if(/^(javascript|data):/i.test(s))return '#';return s};
   const setSiteText=(sel,val)=>{const e=document.querySelector(sel);if(e&&typeof val==='string'&&val.trim())e.textContent=val.trim()};
   function applySiteContent(c){

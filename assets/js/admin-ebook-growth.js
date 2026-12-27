@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var SB='https://ysvtrhizgcioyycwlkrk.supabase.co',KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD',SESSION='zemzem_admin_session';
+var SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public',SESSION='zemzem_admin_session';
 var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.from(document.querySelectorAll(s))};
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})};
 var D={growth:{},eng:{},coupons:{},versions:{},gifts:{}},section='analytics';

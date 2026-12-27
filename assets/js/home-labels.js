@@ -1,7 +1,7 @@
 (()=>{
   'use strict';
-  const SB_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-  const SB_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+  const SB_URL='https://zemzem.al/native-api-stage';
+  const SB_KEY='zemzem-native-public';
   const defaults={
     hero_label_1:'ZemZem Select',hero_label_2:'Editor’s Pick',hero_label_3:'Featured',
     mega_categories_kicker:'Shfleto koleksionet',mega_categories_title:'Kategoritë',

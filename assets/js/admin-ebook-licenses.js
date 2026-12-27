@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB='https://ysvtrhizgcioyycwlkrk.supabase.co',KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD',SESSION='zemzem_admin_session';
+const SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public',SESSION='zemzem_admin_session';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 let state={entitlements:[],books:[],devices:[],orders:[],rentals:[],preorders:[]};
 function readSession(){try{return JSON.parse(sessionStorage.getItem(SESSION)||'null')}catch{return null}}

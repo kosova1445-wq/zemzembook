@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
-const SB='https://ysvtrhizgcioyycwlkrk.supabase.co';
-const KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const SB='https://zemzem.al/native-api-stage';
+const KEY='zemzem-native-public';
 const q=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const cover=p=>p?SB+'/storage/v1/object/public/free-library-covers/'+String(p).split('/').map(encodeURIComponent).join('/'):'';

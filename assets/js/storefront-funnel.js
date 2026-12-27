@@ -1,8 +1,8 @@
 /* ZemZem consent-aware storefront funnel v1 */
 (()=>{
   'use strict';
-  const URL='https://ysvtrhizgcioyycwlkrk.supabase.co/functions/v1/storefront-event';
-  const KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD',CONSENT='zemzem_analytics_consent',SID='zemzem_funnel_session';
+  const URL='https://zemzem.al/native-api-stage/functions/v1/storefront-event';
+  const KEY='zemzem-native-public',CONSENT='zemzem_analytics_consent',SID='zemzem_funnel_session';
   const consent=()=>localStorage.getItem(CONSENT)==='granted';
   const sessionId=()=>{let id=localStorage.getItem(SID)||'';if(!/^[0-9a-f-]{36}$/i.test(id)){id=crypto.randomUUID();localStorage.setItem(SID,id)}return id};
   const channel=()=>/ebook/i.test(location.pathname)?'ebook':/shop|product|checkout|paypal-return/i.test(location.pathname)?'physical':'site';

@@ -1,5 +1,5 @@
-const AFL_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-const AFL_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const AFL_URL='https://zemzem.al/native-api-stage';
+const AFL_KEY='zemzem-native-public';
 const AFL_SESSION_KEY='zemzem_admin_session';
 let AFL_SESSION=null,AFL_ROWS=[],AFL_FILTER='pending';
 const a$=s=>document.querySelector(s),ae=v=>String(v??'').replace(/[&<>'"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[m]));

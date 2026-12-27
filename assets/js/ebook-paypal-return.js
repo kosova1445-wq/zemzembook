@@ -1,5 +1,5 @@
-const ER_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-const ER_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const ER_URL='https://zemzem.al/native-api-stage';
+const ER_KEY='zemzem-native-public';
 const ER_SESSION='zemzem_customer_session',ER_CART='zemzem_ebook_cart',ER_TOKEN='zemzem_ebook_checkout_token';
 const erq=s=>document.querySelector(s);
 function readSession(){try{return JSON.parse(localStorage.getItem(ER_SESSION)||'null')}catch{return null}}

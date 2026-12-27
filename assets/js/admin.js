@@ -1,5 +1,5 @@
-const SB_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-const SB_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const SB_URL='https://zemzem.al/native-api-stage';
+const SB_KEY='zemzem-native-public';
 const ADMIN_EMAIL='tamarillot@gmail.com';
 const SESSION_KEY='zemzem_admin_session';
 

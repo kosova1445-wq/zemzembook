@@ -1,5 +1,5 @@
-const EC_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-const EC_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const EC_URL='https://zemzem.al/native-api-stage';
+const EC_KEY='zemzem-native-public';
 const EC_CART='zemzem_ebook_cart',EC_SESSION='zemzem_customer_session',EC_TOKEN='zemzem_ebook_checkout_token',EC_MODES='zemzem_ebook_cart_modes';
 let ecBooks=[],ecUser=null,ecSession=null,ecOwnedIds=new Set(),ecQuote=null,ecCartSaveTimer=null;
 const cq=s=>document.querySelector(s);

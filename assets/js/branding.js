@@ -9,8 +9,8 @@
   if(!BRAND_IS_HOME&&!document.querySelector('script[data-site-manager-runtime]')){const s=document.createElement('script');s.src='assets/js/site-manager-runtime.js?v=3';s.defer=true;s.dataset.siteManagerRuntime='1';document.head.appendChild(s)}
   if(!BRAND_IS_HOME&&!document.querySelector('script[data-site-manager-advanced-runtime]')){const s=document.createElement('script');s.src='assets/js/site-manager-advanced-runtime.js?v=3';s.defer=true;s.dataset.siteManagerAdvancedRuntime='1';document.head.appendChild(s)}
   'use strict';
-  const SB_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-  const SB_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+  const SB_URL='https://zemzem.al/native-api-stage';
+  const SB_KEY='zemzem-native-public';
   const defaults={
     logo_url:'assets/brand/zemzem-logo.svg',mobile_logo_url:'',
     watermark_url:'assets/brand/zemzem-watermark.svg',

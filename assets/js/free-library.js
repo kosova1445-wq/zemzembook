@@ -1,5 +1,5 @@
-const FL_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-const FL_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const FL_URL='https://zemzem.al/native-api-stage';
+const FL_KEY='zemzem-native-public';
 const FL_SESSION_KEY='zemzem_customer_session';
 let FL_BOOKS=[];
 const f$=s=>document.querySelector(s);
@@ -8,7 +8,7 @@ function session(){try{return JSON.parse(localStorage.getItem(FL_SESSION_KEY)||'
 async function refreshSession(s){if(!s?.refresh_token)return null;const r=await fetch(FL_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:FL_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});if(!r.ok)return null;const d=await r.json();const next={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Math.floor(Date.now()/1000)+(Number(d.expires_in)||3600),user:d.user};localStorage.setItem(FL_SESSION_KEY,JSON.stringify(next));return next}
 async function currentUser(){let s=session();if(!s?.access_token)return null;if((s.expires_at||0)-Math.floor(Date.now()/1000)<90)s=await refreshSession(s);if(!s?.access_token)return null;const r=await fetch(FL_URL+'/auth/v1/user',{headers:{apikey:FL_KEY,Authorization:'Bearer '+s.access_token}});if(!r.ok)return null;const user=await r.json();return {s,user}}
 function publicCover(path){return path?FL_URL+'/storage/v1/object/public/free-library-covers/'+path.split('/').map(encodeURIComponent).join('/'):''}
-async function loadBooks(){const r=await fetch(FL_URL+'/rest/v1/free_library_books?status=eq.approved&select=id,title,author_name,category,description,language,cover_path,pdf_path,downloads,created_at,featured,sort_order&order=featured.desc,sort_order.asc,approved_at.desc.nullslast,created_at.desc',{headers:{apikey:FL_KEY}});if(!r.ok)throw new Error('Katalogu nuk u ngarkua');FL_BOOKS=await r.json()||[];renderCategories();renderBooks()}
+async function loadBooks(){const r=await fetch(FL_URL+'/rest/v1/free_library_books?status=eq.approved&select=id,title,author_name,category,description,language,cover_path,downloads,created_at,featured,sort_order&order=featured.desc,sort_order.asc,approved_at.desc.nullslast,created_at.desc',{headers:{apikey:FL_KEY}});if(!r.ok)throw new Error('Katalogu nuk u ngarkua');FL_BOOKS=await r.json()||[];renderCategories();renderBooks()}
 function renderCategories(){const s=f$('#freeLibraryCategory');if(!s)return;const cats=[...new Set(FL_BOOKS.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sq'));s.innerHTML='<option value="">Të gjitha kategoritë</option>'+cats.map(c=>'<option value="'+fEsc(c)+'">'+fEsc(c)+'</option>').join('')}
 function filtered(){const q=(f$('#freeLibrarySearch')?.value||'').trim().toLowerCase(),cat=f$('#freeLibraryCategory')?.value||'';return FL_BOOKS.filter(b=>(!cat||b.category===cat)&&(!q||((b.title||'')+' '+(b.author_name||'')+' '+(b.category||'')).toLowerCase().includes(q)))}
 function renderBooks(){const rows=filtered(),grid=f$('#freeLibraryGrid'),count=f$('#freeLibraryCount');if(!grid)return;if(count)count.textContent=rows.length+' libra të aprovuar';if(!rows.length){grid.innerHTML='<div class="zzfl-empty">Ende nuk ka libra në këtë filtër.</div>';return}grid.innerHTML=rows.map(b=>'<article class="zzfl-card"><div class="zzfl-cover">'+(b.cover_path?'<img loading="lazy" src="'+fEsc(publicCover(b.cover_path))+'" alt="'+fEsc(b.title)+'">':'<div class="zzfl-placeholder">PDF<br>'+fEsc(b.title)+'</div>')+'</div><div class="zzfl-card-body"><div class="zzfl-cat">'+fEsc(b.category||'Libër falas')+'</div><h3>'+fEsc(b.title)+'</h3><div class="zzfl-author">'+fEsc(b.author_name||'Autor i pacaktuar')+'</div><p>'+fEsc((b.description||'').slice(0,170))+'</p><div class="zzfl-meta">⬇ '+Number(b.downloads||0)+' shkarkime · '+fEsc((b.language||'sq').toUpperCase())+'</div><div class="zzfl-card-actions"><button class="zzfl-download" data-download="'+b.id+'">Shkarko falas PDF</button><button class="zzfl-report" data-report="'+b.id+'">Raporto</button></div></div></article>').join('');document.querySelectorAll('[data-download]').forEach(btn=>btn.onclick=()=>downloadBook(btn.dataset.download));document.querySelectorAll('[data-report]').forEach(btn=>btn.onclick=()=>openReport(btn.dataset.report))}
@@ -42,15 +42,16 @@ async function downloadBook(id){
  const btn=document.querySelector('[data-download="'+CSS.escape(String(id))+'"]'),old=btn?.textContent;
  if(btn){btn.disabled=true;btn.textContent='Duke përgatitur PDF…'}
  try{
-   const path=b.pdf_path.split('/').map(encodeURIComponent).join('/');
-   const r=await fetch(FL_URL+'/storage/v1/object/authenticated/free-library-pdfs/'+path,{headers:{apikey:FL_KEY,Authorization:'Bearer '+FL_KEY}});
+   const ctx=await currentUser();if(!ctx){location.href='account.html';return;}
+   const issued=await fetch(FL_URL+'/functions/v1/free-library-download',{method:'POST',headers:{Authorization:'Bearer '+ctx.s.access_token,'Content-Type':'application/json'},body:JSON.stringify({book_id:b.id})});const grant=await issued.json();if(!issued.ok||!grant.ok)throw new Error('PDF_FETCH_FAILED');
+   const r=await fetch(grant.url,{cache:'no-store'});
    if(!r.ok)throw new Error('PDF_FETCH_FAILED');
    const source=await r.blob();
    const blob=await stampFreeLibraryPdf(source);
    const url=URL.createObjectURL(blob),a=document.createElement('a');
    a.href=url;a.download=freeLibraryFileName(b.title);document.body.appendChild(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(url),5000);
-   try{const rr=await fetch(FL_URL+'/rest/v1/rpc/register_free_library_download',{method:'POST',headers:{apikey:FL_KEY,Authorization:'Bearer '+FL_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_book_id:b.id})});if(rr.ok)b.downloads=Number(await rr.json()||b.downloads||0);else b.downloads=Number(b.downloads||0)+1}catch{b.downloads=Number(b.downloads||0)+1}
+   b.downloads=Number(grant.downloads||b.downloads||0);
    renderBooks();
  }catch(e){
    console.error('Free Library watermark/download failed',e);

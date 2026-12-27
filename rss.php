@@ -2,8 +2,8 @@
 header('Content-Type: application/rss+xml; charset=UTF-8');
 header('Cache-Control: public, max-age=900');
 $base='https://www.zemzem.al';
-$api='https://ysvtrhizgcioyycwlkrk.supabase.co/rest/v1/blog_posts?select=title,slug,excerpt,published_at,created_at,cover_url&status=eq.published&order=published_at.desc.nullslast,created_at.desc&limit=50';
-$key='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+$api='https://zemzem.al/native-api-stage/rest/v1/blog_posts?select=title,slug,excerpt,published_at,created_at,cover_url&status=eq.published&order=published_at.desc.nullslast,created_at.desc&limit=50';
+$key='zemzem-native-public';
 function get_json($url,$key){
   if(function_exists('curl_init')){
     $ch=curl_init($url);

@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB='https://ysvtrhizgcioyycwlkrk.supabase.co',KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const SB='https://zemzem.al/native-api-stage',KEY='zemzem-native-public';
 const q=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 let rows=[];
 function money(v){return Number(v||0).toFixed(2)+' €'}

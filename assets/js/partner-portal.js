@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const URL='https://ysvtrhizgcioyycwlkrk.supabase.co',KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD',SESSION_KEY='zemzem_customer_session';
+const URL='https://zemzem.al/native-api-stage',KEY='zemzem-native-public',SESSION_KEY='zemzem_customer_session';
 const q=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])),money=v=>Number(v||0).toFixed(2)+' €';
 let session=null,status=null,dashboard=null,partnerRefreshTimer=null,partnerRefreshBusy=false;
 async function loadPartnerBranding(){

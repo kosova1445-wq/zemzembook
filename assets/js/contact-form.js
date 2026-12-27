@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
-const SB='https://ysvtrhizgcioyycwlkrk.supabase.co/functions/v1/contact-message';
-const KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const SB='https://zemzem.al/native-api-stage/functions/v1/contact-message';
+const KEY='zemzem-native-public';
 function init(){document.querySelectorAll('[data-zemzem-contact-form]').forEach(form=>{
   if(form.dataset.bound)return;form.dataset.bound='1';
   const status=form.querySelector('[data-contact-status]'),btn=form.querySelector('button[type="submit"]');

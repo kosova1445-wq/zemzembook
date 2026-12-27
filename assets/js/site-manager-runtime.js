@@ -1,8 +1,8 @@
 (()=>{
 'use strict';
 if(window.__zzSiteManagerRuntime)return;window.__zzSiteManagerRuntime=1;
-const SB_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-const SB_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const SB_URL='https://zemzem.al/native-api-stage';
+const SB_KEY='zemzem-native-public';
 let CFG=null,applying=false,observer=null;
 const path=()=>location.pathname.split('/').pop()||'index.html';
 const esc=v=>String(v??'');

@@ -8,8 +8,8 @@ if (!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$
     echo $html;
     exit;
 }
-$key = 'sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
-$url = 'https://ysvtrhizgcioyycwlkrk.supabase.co/rest/v1/storefront_ebooks?id=eq.' . rawurlencode($id)
+$key = 'zemzem-native-public';
+$url = 'https://zemzem.al/native-api-stage/rest/v1/storefront_ebooks?id=eq.' . rawurlencode($id)
     . '&select=id,title,author_name,short_description,description,cover_url&limit=1';
 $out = false;
 $status = 0;

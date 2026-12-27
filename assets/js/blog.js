@@ -1,6 +1,6 @@
 (()=>{
-  const SB_URL='https://ysvtrhizgcioyycwlkrk.supabase.co';
-  const SB_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+  const SB_URL='https://zemzem.al/native-api-stage';
+  const SB_KEY='zemzem-native-public';
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   const safeUrl=v=>{const s=String(v||'').trim();return /^(https?:\/\/|\/|\.\/|\.\.\/|[a-z0-9_-]+\.html)/i.test(s)?s:''};

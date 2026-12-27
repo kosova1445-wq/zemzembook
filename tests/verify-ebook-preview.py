@@ -10,9 +10,9 @@ import urllib.request
 from html.parser import HTMLParser
 
 BASE = 'https://www.zemzem.al'
-API = 'https://ysvtrhizgcioyycwlkrk.supabase.co/rest/v1/storefront_ebooks'
+API = 'https://zemzem.al/native-api-stage/rest/v1/storefront_ebooks'
 UA = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
-PUB = 'sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD'
+PUB = 'zemzem-native-public'
 class Meta(HTMLParser):
     def __init__(self):
         super().__init__()

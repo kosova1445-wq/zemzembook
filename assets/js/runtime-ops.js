@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const SB_URL='https://ysvtrhizgcioyycwlkrk.supabase.co',SB_KEY='sb_publishable_HosI5ns0isB0FyQHrGbXwA_9LKzaFMD';
+const SB_URL='https://zemzem.al/native-api-stage',SB_KEY='zemzem-native-public';
 function sid(){let s=localStorage.getItem('zemzem_runtime_session');if(!s){s=crypto.randomUUID();localStorage.setItem('zemzem_runtime_session',s)}return s}
 async function api(path){const r=await fetch(SB_URL+'/rest/v1/'+path,{headers:{apikey:SB_KEY},cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 function postError(message,context={},severity='error',source='storefront'){try{fetch(SB_URL+'/functions/v1/storefront-telemetry',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({kind:'error',message:String(message||'').slice(0,1000),context,severity,source,url:location.href,session_id:sid()}),keepalive:true})}catch{}}
