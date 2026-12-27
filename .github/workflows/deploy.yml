@@ -70,7 +70,7 @@ jobs:
           def get(url,headers=None):
               try:
                   with urllib.request.urlopen(urllib.request.Request(url,headers=headers or {}),timeout=15) as r:return r.status,json.loads(r.read() or b'{}')
-              except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError,ValueError):return 0,{}
+              except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError,ValueError,OSError,ConnectionError):return 0,{}
           script=pathlib.Path('.github/native-cutover.template').read_text().replace('__CUTOVER_TOKEN_HASH__',digest).replace('__CUTOVER_EXPIRY__',str(int(time.time())+600))
           ftp=ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=25);uploaded=False
           try:
