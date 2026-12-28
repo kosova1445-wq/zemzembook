@@ -8,6 +8,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
 let session=null,user=null,entitlementId='',ebook=null,pdf=null,currentPage=1,totalPages=0,zoom=1,theme='light';
+let fitWidth=false,resizeTimer=null,renderTask=null;
 let bookmarks=[],notes=[],highlights=[],pageTextCache=new Map(),renderSeq=0,progressTimer=null,watermark={enabled:false},license={},resumePage=1,touchStartX=null,touchStartY=null;
 const DEVICE_KEY='zemzem_ebook_device_id';
 function deviceId(){let v=localStorage.getItem(DEVICE_KEY)||'';if(!/^[a-z0-9-]{16,160}$/i.test(v)){v=(crypto.randomUUID?crypto.randomUUID():'zz-'+Date.now()+'-'+Math.random().toString(36).slice(2));localStorage.setItem(DEVICE_KEY,v)}return v}
@@ -46,8 +47,11 @@ async function api(path,{method='GET',body,prefer}={}){
 }
 function toast(msg){const e=$('#readerToast');e.textContent=msg;e.hidden=false;clearTimeout(window.__rt);window.__rt=setTimeout(()=>e.hidden=true,2200)}
 function fail(msg){$('#readerLoading').hidden=true;$('#readerError').hidden=false;$('#readerError').innerHTML='<strong>Reader-i nuk u hap.</strong><br>'+esc(msg)+'<br><br><a href="account.html?view=ebooks">Kthehu te biblioteka</a>'}
-function setTheme(v){theme=v==='dark'?'dark':'light';document.body.classList.toggle('dark',theme==='dark');scheduleProgressSave()}
-function setZoom(v){zoom=Math.max(.65,Math.min(2.4,Number(v)||1));$('#readerZoomLabel').textContent=Math.round(zoom*100)+'%';renderPage(currentPage);scheduleProgressSave()}
+function setTheme(v){theme=v==='dark'?'dark':'light';document.body.classList.toggle('dark',theme==='dark');$('#readerTheme')?.setAttribute('aria-pressed',String(theme==='dark'));scheduleProgressSave()}
+function setZoom(v){fitWidth=false;$('#readerFit')?.setAttribute('aria-pressed','false');zoom=Math.max(.65,Math.min(2.4,Number(v)||1));$('#readerZoomLabel').textContent=Math.round(zoom*100)+'%';void renderPage(currentPage);scheduleProgressSave()}
+function effectiveZoom(page){if(!fitWidth)return zoom;const stage=$('.reader-stage'),wrap=$('#readerPageWrap');if(!stage||!wrap)return zoom;const unit=page.getViewport({scale:1}),padding=parseFloat(getComputedStyle(wrap).paddingLeft||'0')+parseFloat(getComputedStyle(wrap).paddingRight||'0');return Math.max(.2,Math.min(2.4,(stage.clientWidth-padding-8)/unit.width));}
+function toggleFit(){fitWidth=!fitWidth;$('#readerFit')?.setAttribute('aria-pressed',String(fitWidth));void renderPage(currentPage);}
+function onReaderResize(){if(!fitWidth||!pdf)return;clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>void renderPage(currentPage),140);}
 function switchTab(name){
   document.querySelectorAll('[data-reader-tab]').forEach(b=>b.classList.toggle('active',b.dataset.readerTab===name));
   document.querySelectorAll('[data-reader-panel]').forEach(p=>p.classList.toggle('active',p.dataset.readerPanel===name));
@@ -107,13 +111,19 @@ function buildTextLayer(text,viewport){
 }
 async function renderPage(n){
   if(!pdf)return;const seq=++renderSeq;
+  const previous=renderTask;if(previous){previous.cancel();try{await previous.promise}catch{}}
+  if(seq!==renderSeq)return;
   currentPage=Math.max(1,Math.min(totalPages,Number(n)||1));
-  const page=await pdf.getPage(currentPage);if(seq!==renderSeq)return;
-  const viewport=page.getViewport({scale:zoom}),canvas=$('#readerCanvas'),ctx=canvas.getContext('2d');
+  const requested=currentPage,page=await pdf.getPage(requested);if(seq!==renderSeq)return;
+  const scale=effectiveZoom(page),viewport=page.getViewport({scale}),canvas=$('#readerCanvas'),ctx=canvas.getContext('2d');
   const ratio=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';
   const layer=$('#readerTextLayer');layer.style.width=viewport.width+'px';layer.style.height=viewport.height+'px';
-  await page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0]}).promise;
-  const text=await page.getTextContent();pageTextCache.set(currentPage,text.items.map(x=>x.str).join(' '));buildTextLayer(text,viewport);
+  $('#readerZoomLabel').textContent=Math.round(scale*100)+'%';
+  const task=page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0]});renderTask=task;
+  try{await task.promise}catch(e){if(seq!==renderSeq||e?.name==='RenderingCancelledException')return;toast('Faqja nuk u ngarkua. Provo përsëri.');return}finally{if(renderTask===task)renderTask=null}
+  if(seq!==renderSeq)return;
+  const text=await page.getTextContent();if(seq!==renderSeq)return;
+  pageTextCache.set(requested,text.items.map(x=>x.str).join(' '));buildTextLayer(text,viewport);
   $('#readerPageInput').value=currentPage;$('#readerTotalPages').textContent=totalPages;
   const pct=totalPages?Math.round(currentPage/totalPages*100):0;$('#readerProgressLabel').textContent=pct+'%';const rb=$('#readerResume');if(rb){rb.hidden=resumePage<=1||resumePage===currentPage;rb.textContent='↩ Faqja '+resumePage}renderWatermark();
   $('#readerPrev').disabled=currentPage<=1;$('#readerNext').disabled=currentPage>=totalPages;scheduleProgressSave();
@@ -136,17 +146,17 @@ async function searchBook(){
 async function buildReaderToc(){const root=$('#readerToc');if(!root||!pdf)return;try{const outline=await pdf.getOutline();if(!outline?.length){root.innerHTML='<div class="muted">Ky PDF nuk ka përmbajtje/TOC të integruar.</div>';return}const flat=[];const walk=(items,depth)=>{for(const it of items||[]){flat.push({item:it,depth});if(it.items?.length)walk(it.items,depth+1)}};walk(outline,0);const rows=[];for(const x of flat){let dest=x.item.dest,page=null;try{if(typeof dest==='string')dest=await pdf.getDestination(dest);if(Array.isArray(dest)&&dest[0])page=(await pdf.getPageIndex(dest[0]))+1}catch{}rows.push({title:x.item.title||'Pjesë',page,depth:x.depth})}root.innerHTML=rows.map(x=>'<button class="reader-toc-item" type="button" style="padding-left:'+(10+x.depth*14)+'px" '+(x.page?'data-toc-page="'+x.page+'"':'disabled')+'><span>'+esc(x.title)+'</span>'+(x.page?'<small>Faqja '+x.page+'</small>':'')+'</button>').join('');document.querySelectorAll('[data-toc-page]').forEach(b=>b.onclick=()=>goPage(Number(b.dataset.tocPage)))}catch(e){root.innerHTML='<div class="muted">Përmbajtja nuk u lexua.</div>'}}
 function toggleReaderSidebar(){document.body.classList.toggle('reader-sidebar-collapsed')}
 async function toggleReaderFullscreen(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{}}
-function bindReaderKeyboard(){document.addEventListener('keydown',e=>{const tag=(e.target?.tagName||'').toLowerCase();if(['input','textarea','select'].includes(tag))return;if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();goPage(currentPage+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();goPage(currentPage-1)}else if(e.key==='+'||e.key==='='){e.preventDefault();setZoom(zoom+.1)}else if(e.key==='-'){e.preventDefault();setZoom(zoom-.1)}else if(e.key.toLowerCase()==='f'){e.preventDefault();toggleReaderFullscreen()}else if(e.key.toLowerCase()==='d'){e.preventDefault();setTheme(theme==='dark'?'light':'dark')}else if(e.key.toLowerCase()==='b'){e.preventDefault();addBookmark()}})}
+function bindReaderKeyboard(){document.addEventListener('keydown',e=>{const tag=(e.target?.tagName||'').toLowerCase();if(e.ctrlKey||e.metaKey||e.altKey||e.target?.isContentEditable||['input','textarea','select','button','a'].includes(tag))return;if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();goPage(currentPage+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();goPage(currentPage-1)}else if(e.key==='+'||e.key==='='){e.preventDefault();setZoom(zoom+.1)}else if(e.key==='-'){e.preventDefault();setZoom(zoom-.1)}else if(e.key.toLowerCase()==='f'){e.preventDefault();toggleReaderFullscreen()}else if(e.key.toLowerCase()==='d'){e.preventDefault();setTheme(theme==='dark'?'light':'dark')}else if(e.key.toLowerCase()==='b'){e.preventDefault();addBookmark()}})}
 function bindReaderSwipe(){const el=$('#readerPageWrap');if(!el)return;el.addEventListener('touchstart',e=>{const t=e.changedTouches?.[0];if(t){touchStartX=t.clientX;touchStartY=t.clientY}},{passive:true});el.addEventListener('touchend',e=>{const t=e.changedTouches?.[0];if(!t||touchStartX===null)return;const dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;touchStartX=touchStartY=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25){if(dx<0)goPage(currentPage+1);else goPage(currentPage-1)}},{passive:true})}
 function bind(){
   document.querySelectorAll('[data-reader-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.readerTab));
   $('#readerPrev').onclick=()=>goPage(currentPage-1);$('#readerNext').onclick=()=>goPage(currentPage+1);
   $('#readerPageInput').onchange=()=>goPage($('#readerPageInput').value);
   $('#readerZoomOut').onclick=()=>setZoom(zoom-.1);$('#readerZoomIn').onclick=()=>setZoom(zoom+.1);
-  $('#readerTheme').onclick=()=>setTheme(theme==='dark'?'light':'dark');
+  $('#readerTheme').onclick=()=>setTheme(theme==='dark'?'light':'dark');$('#readerFit').onclick=toggleFit;window.addEventListener('resize',onReaderResize,{passive:true});
   $('#readerAddBookmark').onclick=addBookmark;$('#readerSaveNote').onclick=addNote;$('#readerSaveHighlight').onclick=addHighlight;
   $('#readerSearchBtn').onclick=searchBook;$('#readerSearch').onkeydown=e=>{if(e.key==='Enter')searchBook()};
-  $('#readerSidebarToggle').onclick=toggleReaderSidebar;$('#readerFullscreen').onclick=toggleReaderFullscreen;$('#readerResume').onclick=()=>goPage(resumePage);document.addEventListener('fullscreenchange',()=>{const b=$('#readerFullscreen');if(b)b.textContent=document.fullscreenElement?'⤢':'⛶'});bindReaderKeyboard();bindReaderSwipe();window.addEventListener('beforeunload',()=>{saveProgress()});
+  $('#readerSidebarToggle').onclick=()=>{toggleReaderSidebar();onReaderResize()};$('#readerFullscreen').onclick=toggleReaderFullscreen;$('#readerResume').onclick=()=>goPage(resumePage);document.addEventListener('fullscreenchange',()=>{const b=$('#readerFullscreen');if(b)b.textContent=document.fullscreenElement?'⤢':'⛶'});bindReaderKeyboard();bindReaderSwipe();window.addEventListener('beforeunload',()=>{saveProgress()});
 }
 async function boot(){
   entitlementId=new URLSearchParams(location.search).get('entitlement')||'';
@@ -158,8 +168,9 @@ async function boot(){
     ebook=d.ebook;watermark=d.watermark||{enabled:false};license=d.license||{};$('#readerBookTitle').textContent=ebook.title||'eBook';$('#readerBookAuthor').textContent=(ebook.author_name||'ZemZem')+(license.device_limit?' · '+license.device_limit+' pajisje':'');
     await loadReaderState();
     pdf=await pdfjsLib.getDocument({url:d.url,withCredentials:false}).promise;totalPages=pdf.numPages;currentPage=Math.min(currentPage,totalPages);
-    $('#readerLoading').hidden=true;$('#readerApp').hidden=false;bind();await renderPage(currentPage);await buildReaderToc();if(resumePage>1)toast('Vazhduam nga faqja '+resumePage);
+    $('#readerLoading').hidden=true;$('#readerApp').hidden=false;bind();if(window.innerWidth<760){fitWidth=true;$('#readerFit')?.setAttribute('aria-pressed','true');}await renderPage(currentPage);await buildReaderToc();if(resumePage>1)toast('Vazhduam nga faqja '+resumePage);
     edge('ebook-experience',{action:'track',event_type:'reader_open',ebook_id:ebook.id,session_id:'reader-'+Date.now()}).catch(()=>{});
   }catch(e){fail(e.message||'Reader-i nuk mund të hapet.')}
 }
 boot();
+

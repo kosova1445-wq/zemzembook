@@ -1,25 +1,25 @@
 {
-  "name": "ZemZem – Librari Online",
+  "name": "ZemZem — eBook",
   "short_name": "ZemZem",
-  "description": "Libra fizikë, eBook dhe artikuj nga ZemZem.al",
+  "description": "Libraria digjitale ZemZem. Shfleto eBook-at dhe hap bibliotekën personale.",
   "lang": "sq",
-  "start_url": "/index.html",
+  "start_url": "/ebooks.html",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#233a4a",
+  "background_color": "#f6faf8",
+  "theme_color": "#173d2b",
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/assets/brand/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "src": "/assets/brand/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "id": "/",
@@ -27,38 +27,41 @@
   "orientation": "any",
   "shortcuts": [
     {
-      "name": "Librat",
-      "short_name": "Shop",
-      "url": "/shop.html",
-      "icons": [
-        {
-          "src": "/favicon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
-        }
-      ]
-    },
-    {
-      "name": "eBook",
+      "name": "Katalogu eBook",
       "short_name": "eBook",
       "url": "/ebooks.html",
       "icons": [
         {
-          "src": "/favicon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "/assets/brand/pwa-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     },
     {
-      "name": "Blog",
-      "short_name": "Blog",
-      "url": "/blog.html",
+      "name": "Biblioteka ime",
+      "short_name": "Biblioteka",
+      "url": "/account.html?view=ebooks",
       "icons": [
         {
-          "src": "/favicon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "/assets/brand/pwa-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Shporta",
+      "short_name": "Shporta",
+      "url": "/ebook-checkout.html",
+      "icons": [
+        {
+          "src": "/assets/brand/pwa-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
         }
       ]
     }

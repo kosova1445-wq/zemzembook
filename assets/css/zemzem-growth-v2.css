@@ -1,0 +1,8 @@
+.zz-growth-sample,.zz-growth-collections,.zz-growth-reminder{border:1px solid #dce6e1;background:#f6faf8;border-radius:14px;padding:16px;margin:16px 0;color:#173d2b}
+.zz-growth-collections[hidden],.zz-growth-reminder[hidden]{display:none!important}.zz-growth-collections h2,.zz-growth-sample h3{margin:0 0 12px;font-size:1.2rem}
+.zz-growth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+.zz-growth-card{display:grid;align-content:start;gap:8px;padding:14px;border:1px solid #dce6e1;background:white;border-radius:10px}
+.zz-growth-card h3,.zz-growth-card p,.zz-growth-card ul,.zz-growth-status{margin:0}.zz-growth-card ul{padding-left:20px}
+.zz-growth-card small{color:#52665b}.zz-growth-card button{white-space:normal}.zz-growth-reminder{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600}
+.zz-growth-status{font-size:.875rem;color:#9c3f32}.zz-growth-sample p{margin:0 0 12px}
+@media(max-width:560px){.zz-growth-reminder{align-items:flex-start;flex-direction:column}.zz-growth-reminder a{width:100%;text-align:center}}

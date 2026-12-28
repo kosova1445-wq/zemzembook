@@ -587,7 +587,7 @@ async function loadEbookCenter(){
     if(aq('#prefVersionUpdates'))aq('#prefVersionUpdates').checked=p.version_updates!==false;
     if(aq('#prefWishlistDrops'))aq('#prefWishlistDrops').checked=p.wishlist_price_drops!==false;
     if(aq('#prefRecommendations'))aq('#prefRecommendations').checked=p.recommendations!==false;
-    if(aq('#prefAbandonedCart'))aq('#prefAbandonedCart').checked=p.abandoned_cart_reminders!==false;
+    if(aq('#prefAbandonedCart'))aq('#prefAbandonedCart').checked=p.abandoned_cart_reminders===true;
   }catch(err){
     if(wishBox)wishBox.innerHTML='<div class="empty-state">'+aesc(err.message||'eBook Center nuk u ngarkua.')+'</div>';
   }
@@ -794,3 +794,4 @@ async function initAccount() {
 document.addEventListener('DOMContentLoaded', initAccount);
 window.loadMyEbooks = loadMyEbooks;
 if(!document.querySelector('script[data-account-advanced]')){const s=document.createElement('script');s.src='assets/js/account-advanced.js?v=2';s.dataset.accountAdvanced='1';document.body.appendChild(s)}
+
