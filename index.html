@@ -70,7 +70,7 @@ if('serviceWorker' in navigator){
   addEventListener('load',async()=>{
     try{
       const regs=await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r=>r.unregister()));
+      await Promise.all(regs.filter(r=>{const w=r.active||r.waiting||r.installing;return w&&new URL(w.scriptURL).pathname!=="/service-worker.js"}).map(r=>r.unregister()));
       if('caches' in window){
         const keys=await caches.keys();
         await Promise.all(keys.filter(k=>/^zemzem-/i.test(k)).map(k=>caches.delete(k)));
@@ -303,7 +303,7 @@ html body .premium-category-list .category-item-free-library{
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-</head>
+<link rel="apple-touch-icon" href="assets/brand/pwa-192.png"></head>
 <body>
 <div class="topbar"><div class="container"><span data-home-topbar>🚚 Dërgesa: Kosovë 3 € · Shqipëri 6 € · Maqedoni e Veriut 6 €</span><div class="tiny-links"><a href="contact.html">Ndihmë</a><a href="about.html">Rreth nesh</a><a href="account.html">Llogaria ime</a></div></div></div>
 <header class="header"><div class="container"><div class="header-row"><a class="brand" href="index.html"><span class="brand-mark"></span><span>ZemZem</span></a><form class="search" id="homeSearchForm"><select id="homeCategory" aria-label="Kategoria"><option value="">Të gjitha</option><option value="Fe & Edukim">Fe & Edukim</option><option value="Histori">Histori</option><option value="Fëmijë">Fëmijë</option><option value="Gjuhë të huaja">Gjuhë të huaja</option></select><input id="homeSearch" autocomplete="off" placeholder="Kërko titull, autor ose ISBN..."><button type="submit" aria-label="Kërko">⌕</button></form><div class="header-actions"><a class="icon-btn" href="account.html" aria-label="Llogaria">♡</a><a class="icon-btn" href="checkout.html" aria-label="Shporta">🛒<span class="badge" data-cart-count>0</span></a></div></div><nav class="nav"><div class="nav-row" data-home-nav><a href="index.html">Ballina</a><a href="shop.html">Libra fizikë</a><a href="ebooks.html"><strong>eBook</strong></a><a href="free-library.html"><strong>Biblioteka Falas</strong></a><a href="#oferta">Oferta</a><a href="blog.html">Blog</a><a href="about.html">Rreth nesh</a><span class="nav-spacer"></span><a class="support" data-home-support href="contact.html">☎ Porosit & Pyet</a></div></nav></div></header>
@@ -444,6 +444,7 @@ html body .premium-category-list .category-item-free-library{
 </script>
 <script defer src="assets/js/home-blog.js?v=native20261227"></script>
 <script defer src="assets/js/performance-vitals.js?v=native20261227"></script>
-<script defer src="assets/js/pwa-install.js?v=1"></script>
+<script defer src="assets/js/pwa-install.js?v=20261228"></script>
 </body>
 </html>
+
