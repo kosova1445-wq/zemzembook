@@ -111,3 +111,55 @@ test('editorial workflow: entitlement, reporting, admin authorization, stale ver
 
  }finally{await rm(root,{recursive:true,force:true})}
 });
+
+test('editorial AI: explicit consent, private key, validated response, protected text, quota and authorization',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'zz-edi-ai-'));
+ try{
+  await copyFile(new URL('../editorial/editorial-native.mjs',import.meta.url),join(root,'editorial-native.mjs'));
+  await writeFile(join(root,'editorial-config.json'),JSON.stringify({enabled:true,editing:false,publishing:false}));
+  const admin=randomUUID(),staff=randomUUID(),reader=randomUUID(),book=randomUUID(),report=randomUUID(),protectedReport=randomUUID(),numeric=randomUUID();
+  const day=Date.parse('2026-12-30T08:00:00Z');let now=day,calls=0,reply='good';
+  const {makeEditorial}=await import(pathToFileURL(join(root,'editorial-native.mjs')));
+  const mockKey='sk-synthetic-00000000000000000000';
+  const pool={query:async(sql,args)=>({rows:sql.includes('admin_users')?(args[0]===admin?[{role:'owner'}]:args[0]===staff?[{role:'staff'}]:[]):[]})};
+  const fail=code=>Object.assign(new Error(code),{code});
+  const rows=()=>({status:reply==='invalid'?'incomplete':'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({status:'correction',suggested_text:reply==='numeric'?'Janë 11 libra.':'Ky është një tekst provues.',explanation:'U korrigjuan shkronjat ë.',changes:['eshte → është','nje → një']})}]}]});
+  const run=makeEditorial({pool,privateRoot:root,auth:async req=>{if(!req.id)throw fail('UNAUTHORIZED');return {user:{id:req.id}}},growthAdmin:async req=>{if(![admin,staff].includes(req.id))throw fail('ADMIN_REQUIRED');return {user:{id:req.id}}},tx:async(p,cb)=>cb(p),resolveAsset:()=>{throw Error('AI must not read PDFs')},cleanName:n=>n,clock:()=>now,aiEnvKey:()=>'',aiFetch:async(url,opt)=>{
+    calls++;assert.equal(url,'https://api.openai.com/v1/responses');assert.equal(opt.redirect,'error');assert.equal(opt.headers.Authorization,'Bearer '+mockKey);
+    const req=JSON.parse(opt.body),p=JSON.parse(req.input[0].content);
+    assert.equal(req.store,false);assert.equal(req.model,'gpt-6-luna');assert.equal(req.text.format.strict,true);assert.deepEqual(Object.keys(p).sort(),['category','current_text','manual_review_only','original_text']);assert(!opt.body.includes(admin));assert(!opt.body.includes(reader));assert(!opt.body.includes(book));
+    if(reply==='protected')assert.equal(p.manual_review_only,true);
+    if(reply==='unauthorized')return {ok:false,status:401,body:Buffer.from('provider key rejection')};
+    return {ok:true,status:200,body:Buffer.from(JSON.stringify(rows()))}
+  }});
+  const call=(id,b)=>run({id},b),rejects=(p,code)=>assert.rejects(p,e=>e.code===code),tick=()=>{now+=5000};
+  const config={op:'ai_configure',model:'gpt-6-luna',enabled:true,daily_limit:5,key:mockKey,confirm_external:true};
+  const list=await call(admin,{op:'list'});assert.equal(list.ai.ready,false);
+  await rejects(call(staff,config),'EDITORIAL_ADMIN_REQUIRED');
+  await rejects(call(admin,{...config,confirm_external:false}),'EDITORIAL_AI_CONSENT_REQUIRED');
+  await rejects(call(admin,{...config,key:'invalid'}),'EDITORIAL_AI_KEY_INVALID');
+  const setup=await call(admin,config);assert.equal(setup.ai.ready,true);assert(!JSON.stringify(setup).includes(mockKey));assert.equal(calls,0);
+  const keyFile=join(root,'editorial-data','ai-config.json');assert.equal((await stat(keyFile)).mode&0o777,0o600);
+  await rejects(call(reader,{op:'ai_status'}),'ADMIN_REQUIRED');
+  await call(admin,{op:'set_role',user_id:staff,role:'corrector'});
+  const makeReport=async(id,category,original,proposed=original)=>writeFile(join(root,'editorial-data',id+'.json'),JSON.stringify({id,user_id:reader,ebook_id:book,title:'Libër sintetik',category,original,proposed,page:1,file_version:1,state:'pending',created_at:new Date(now).toISOString(),updated_at:new Date(now).toISOString()}),{mode:0o600});
+  await makeReport(report,'drejtshkrim','Ky eshte nje tekst provues.');
+  await makeReport(protectedReport,'ajet_hadith','Tekst fetar sintetik');
+  await makeReport(numeric,'drejtshkrim','Jane 10 libra.');
+  await rejects(call(staff,{op:'ai_suggest',id:report,confirm_external:false}),'EDITORIAL_AI_CONSENT_REQUIRED');assert.equal(calls,0);
+  const before=await readFile(join(root,'editorial-data',report+'.json'),'utf8');
+  const suggestion=await call(staff,{op:'ai_suggest',id:report,text:'Ky eshte nje tekst provues.',confirm_external:true});
+  assert.equal(suggestion.result.can_apply,true);assert.equal(suggestion.result.suggested_text,'Ky është një tekst provues.');assert(!JSON.stringify(suggestion).includes(mockKey));assert.equal(await readFile(join(root,'editorial-data',report+'.json'),'utf8'),before);
+  await rejects(call(staff,{op:'ai_suggest',id:report,confirm_external:true}),'EDITORIAL_AI_LOCAL_LIMIT');
+  tick();reply='protected';
+  const protectedResult=await call(staff,{op:'ai_suggest',id:protectedReport,confirm_external:true});assert.equal(protectedResult.result.can_apply,false);assert.equal(protectedResult.result.suggested_text,'');
+  tick();reply='numeric';
+  const numberResult=await call(staff,{op:'ai_suggest',id:numeric,confirm_external:true});assert.equal(numberResult.result.status,'manual_review');
+  tick();reply='invalid';await rejects(call(admin,{op:'ai_test',confirm_external:true}),'EDITORIAL_AI_INVALID_OUTPUT');
+  tick();reply='unauthorized';await rejects(call(admin,{op:'ai_test',confirm_external:true}),'EDITORIAL_AI_KEY_REJECTED');
+  tick();reply='good';await rejects(call(admin,{op:'ai_test',confirm_external:true}),'EDITORIAL_AI_LOCAL_LIMIT');assert.equal(calls,5);
+  now+=86400000;const ok=await call(admin,{op:'ai_test',confirm_external:true});assert.equal(ok.result.can_apply,true);assert.equal(ok.ai.remaining,4);
+  const disable=await call(admin,{op:'ai_configure',model:'gpt-6-luna',enabled:false,daily_limit:5,remove_key:true,confirm_external:false});assert.equal(disable.ai.configured,false);
+  tick();await rejects(call(staff,{op:'ai_suggest',id:report,confirm_external:true}),'EDITORIAL_AI_NOT_CONFIGURED');assert.equal(calls,6)
+ }finally{await rm(root,{recursive:true,force:true})}
+});
