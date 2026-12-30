@@ -7,18 +7,19 @@
   <meta name="theme-color" content="#173d2b">
   <title>ZemZem Reader</title>
   <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="stylesheet" href="assets/css/ebook-reader.css?v=2">
+  <link rel="stylesheet" href="assets/css/ebook-reader.css?v=20261228">
   <link rel="stylesheet" href="assets/css/ebook-editorial.css?v=1">
 </head>
 <body class="zz-reader">
   <header class="reader-topbar">
     <a class="reader-back" href="account.html?view=ebooks">← Biblioteka ime</a>
     <div class="reader-title"><strong id="readerBookTitle">ZemZem Reader</strong><span id="readerBookAuthor"></span></div>
-    <div class="reader-actions"><button id="readerSidebarToggle" type="button" title="Fshih/shfaq panelin">☰</button><button id="readerFullscreen" type="button" title="Fullscreen">⛶</button>
-      <button id="readerTheme" type="button" title="Dark mode">◐</button>
-      <button id="readerZoomOut" type="button" title="Zoom out">−</button>
+    <div class="reader-actions"><button id="readerSidebarToggle" type="button" title="Fshih/shfaq panelin">☰</button><button id="readerFullscreen" type="button" title="Ekran i plotë" aria-label="Ekran i plotë">⛶</button>
+      <button id="readerTheme" type="button" title="Modaliteti i natës" aria-label="Modaliteti i natës" aria-pressed="false">◐</button>
+      <button id="readerFit" type="button" aria-label="Përshtate me gjerësinë e ekranit" aria-pressed="false">↔</button>
+      <button id="readerZoomOut" type="button" title="Zvogëlo" aria-label="Zvogëlo">−</button>
       <span id="readerZoomLabel">100%</span>
-      <button id="readerZoomIn" type="button" title="Zoom in">＋</button>
+      <button id="readerZoomIn" type="button" title="Zmadho" aria-label="Zmadho">＋</button>
     </div>
   </header>
 
@@ -31,11 +32,11 @@
         <button class="active" data-reader-tab="search">Kërko</button>
         <button data-reader-tab="bookmarks">Shenja</button>
         <button data-reader-tab="notes">Shënime</button>
-        <button data-reader-tab="highlights">Highlights</button>
+        <button data-reader-tab="highlights">Nënvizime</button>
       </div>
 
       <section class="reader-panel" data-reader-panel="toc"><div id="readerToc" class="reader-list muted">Po ngarkohet përmbajtja…</div></section><section class="reader-panel active" data-reader-panel="search">
-        <div class="reader-search-row"><input id="readerSearch" placeholder="Kërko në libër…"><button id="readerSearchBtn">Kërko</button></div>
+        <div class="reader-search-row"><input id="readerSearch" placeholder="Kërko në libër…" aria-label="Kërko në libër"><button id="readerSearchBtn">Kërko</button></div>
         <div id="readerSearchResults" class="reader-list muted">Shkruaj një fjalë ose frazë.</div>
       </section>
 
@@ -51,18 +52,18 @@
       </section>
 
       <section class="reader-panel" data-reader-panel="highlights">
-        <p class="reader-help">Përzgjidh tekstin në faqe dhe kliko “Ruaj highlight”.</p>
-        <button id="readerSaveHighlight" class="reader-primary">Ruaj highlight</button>
+        <p class="reader-help">Përzgjidh tekstin në faqe dhe kliko “Ruaj nënvizimin”.</p>
+        <button id="readerSaveHighlight" class="reader-primary">Ruaj nënvizimin</button>
         <div id="readerHighlights" class="reader-list"></div>
       </section>
     </aside>
 
     <section class="reader-stage">
       <div class="reader-pagebar">
-        <button id="readerPrev">←</button>
+        <button id="readerPrev" aria-label="Faqja paraprake">←</button>
         <label>Faqja <input id="readerPageInput" type="number" min="1" value="1"> / <span id="readerTotalPages">–</span></label>
-        <button id="readerNext">→</button>
-        <span id="readerProgressLabel">0%</span><button id="readerResume" type="button" hidden>↩ Vazhdo</button>
+        <button id="readerNext" aria-label="Faqja tjetër">→</button>
+        <span id="readerProgressLabel" role="status" aria-live="polite">0%</span><button id="readerResume" type="button" hidden>↩ Vazhdo</button>
       </div>
       <div id="readerPageWrap" class="reader-page-wrap">
         <canvas id="readerCanvas"></canvas>
