@@ -1,0 +1,26 @@
+--- backend.mjs
++++ backend.mjs
+@@ -11,6 +11,7 @@
+ import {runAdminEdge,adminEdgeRoutes} from './admin-edge.mjs'
+ import {setBookAlertPreference,getBookAlertPreference,validateUnsubscribeToken,unsubscribeById} from './book-alerts.mjs'
+ import {crmOverview,saveCrmNote,libraryOverview,salesOverview} from './growth-pro.mjs'
++import {makeEditorial} from './editorial-native.mjs'
+ const failure=(status,code)=>Object.assign(new Error(code),{status,code})
+ const bad=()=>failure(400,'INVALID_REQUEST')
+ const denied=()=>failure(401,'AUTH_REQUIRED')
+@@ -837,6 +838,7 @@
+   if(!file||!file.startsWith(root+'/'))throw failure(404,'NOT_FOUND')
+   const data=await readFile(file);res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:data)
+  }
++ const editorial=makeEditorial({pool,privateRoot,auth,growthAdmin,resolveAsset,tx,cleanName,clock})
+  return createServer(async(req,res)=>{
+   try{
+    const origin=String(req.headers.origin||'')
+@@ -898,6 +900,7 @@
+    if(req.method==='POST'&&p==='/functions/v1/admin-2fa')return json(res,200,await admin2fa(req,await readJson(req)))
+    if(req.method==='POST'&&p==='/functions/v1/contact-message')return json(res,200,await contactMessage(req,await readJson(req)))
+    if(req.method==='POST'&&p.startsWith('/functions/v1/')&&adminEdgeRoutes.has(p.slice('/functions/v1/'.length))){const body=await readJson(req);if(p==='/functions/v1/ebook-admin-ops'&&body.action==='resend_receipt')return json(res,200,await adminReceipt(req,body));if(p==='/functions/v1/ebook-admin-ops'&&body.action==='refund_order')return json(res,200,await refundOrder(req,body));const r=await runAdminEdge({route:p.slice('/functions/v1/'.length),req,body,pool,rolePools,getAuth:()=>auth(req)});return json(res,r.status,r.data)}
++   if(req.method==='POST'&&p==='/functions/v1/ebook-editorial')return json(res,200,await editorial(req,await readJson(req)))
+    if(req.method==='PUT'&&p==='/functions/v1/ebook-admin-upload')return json(res,201,await uploadEbook(req,u))
+    if(req.method==='POST'&&p==='/functions/v1/wallet-topup-create')return json(res,200,await topupCreate(req,await readJson(req)))
+    if(req.method==='POST'&&p==='/functions/v1/wallet-topup-capture')return json(res,200,await topupCapture(req,await readJson(req)))

@@ -21,6 +21,7 @@ function showAuthenticatedEbookAdmin(){
   const auth=q('#ebookAuth'),app=q('#ebookAdminApp');
   if(app){app.hidden=false;app.style.removeProperty('display');app.setAttribute('aria-hidden','false')}
   document.body.classList.add('ebook-admin-authenticated');
+  raw('/functions/v1/ebook-editorial',{method:'POST',token:ebSession.access_token,body:{op:'list'}}).then(d=>{const a=q('#zzEditorialAdminLink');if(d?.ok&&a){a.hidden=false;a.textContent='Korrigjimet e librave'+(d.pending?' ('+d.pending+')':'')}}).catch(()=>{});
   if(auth)auth.remove();
 }
 async function logout(){
@@ -156,3 +157,4 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(btn)btn.addEventListener('click',()=>preparePdfEpub(true));
   if(input)input.addEventListener('change',()=>{ebGeneratedEpubFile=null;const files=[...(input.files||[])];if(files.some(f=>/\.epub$/i.test(f.name)))setEbookConvertStatus('EPUB u zgjodh manualisht.');else if(files.some(f=>/\.pdf$/i.test(f.name)))setEbookConvertStatus(auto?.checked?'PDF gati. EPUB do të krijohet gjatë ruajtjes.':'PDF gati. Auto-konvertimi është i çaktivizuar.');else setEbookConvertStatus('Asnjë PDF/EPUB i zgjedhur.')});
 });
+

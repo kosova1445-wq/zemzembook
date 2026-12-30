@@ -22,6 +22,16 @@ class EditorTests(unittest.TestCase):
     def test_arabic(self):
         out=self.p/'arabic.pdf';correct(self.source,out,self.p/'arabic.png',{**self.data,'replacement':'السلام عليكم','direction':'rtl'})
         with fitz.open(out) as doc: self.assertNotIn('GABIMI',doc[0].get_text());self.assertGreater(len(doc[0].get_text()),20)
+    def test_scanned_pdf(self):
+        scan=self.p/'scan.pdf'; output=self.p/'scan-new.pdf'
+        with fitz.open(self.source) as original:
+            raster=original[0].get_pixmap(matrix=fitz.Matrix(2,2)); b=fitz.open(); page=b.new_page(width=400,height=500);page.insert_image(page.rect,pixmap=raster); b.save(scan);b.close()
+        data={**self.data,'sha256':digest(scan)}
+        self.assertFalse(inspect_pdf(scan,1,self.p/'scan-before.png')['has_text'])
+        correct(scan,output,self.p/'scan-after.png',data)
+        with fitz.open(scan) as a, fitz.open(output) as b:
+            self.assertIn('Përmirësimi',b[0].get_text())
+            self.assertEqual(a[0].get_pixmap(clip=fitz.Rect(0,95,400,200)).samples,b[0].get_pixmap(clip=fitz.Rect(0,95,400,200)).samples)
     def test_stale(self):
         with self.assertRaises(ValueError):correct(self.source,self.p/'new.pdf',self.p/'after.png',{**self.data,'sha256':'0'*64})
     def test_outside(self):

@@ -1,3 +1,4 @@
+import {mountEditorialReader} from './ebook-editorial-reader.js?v=1';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.worker.min.mjs';
 
@@ -136,7 +137,7 @@ async function searchBook(){
 async function buildReaderToc(){const root=$('#readerToc');if(!root||!pdf)return;try{const outline=await pdf.getOutline();if(!outline?.length){root.innerHTML='<div class="muted">Ky PDF nuk ka përmbajtje/TOC të integruar.</div>';return}const flat=[];const walk=(items,depth)=>{for(const it of items||[]){flat.push({item:it,depth});if(it.items?.length)walk(it.items,depth+1)}};walk(outline,0);const rows=[];for(const x of flat){let dest=x.item.dest,page=null;try{if(typeof dest==='string')dest=await pdf.getDestination(dest);if(Array.isArray(dest)&&dest[0])page=(await pdf.getPageIndex(dest[0]))+1}catch{}rows.push({title:x.item.title||'Pjesë',page,depth:x.depth})}root.innerHTML=rows.map(x=>'<button class="reader-toc-item" type="button" style="padding-left:'+(10+x.depth*14)+'px" '+(x.page?'data-toc-page="'+x.page+'"':'disabled')+'><span>'+esc(x.title)+'</span>'+(x.page?'<small>Faqja '+x.page+'</small>':'')+'</button>').join('');document.querySelectorAll('[data-toc-page]').forEach(b=>b.onclick=()=>goPage(Number(b.dataset.tocPage)))}catch(e){root.innerHTML='<div class="muted">Përmbajtja nuk u lexua.</div>'}}
 function toggleReaderSidebar(){document.body.classList.toggle('reader-sidebar-collapsed')}
 async function toggleReaderFullscreen(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{}}
-function bindReaderKeyboard(){document.addEventListener('keydown',e=>{const tag=(e.target?.tagName||'').toLowerCase();if(['input','textarea','select'].includes(tag))return;if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();goPage(currentPage+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();goPage(currentPage-1)}else if(e.key==='+'||e.key==='='){e.preventDefault();setZoom(zoom+.1)}else if(e.key==='-'){e.preventDefault();setZoom(zoom-.1)}else if(e.key.toLowerCase()==='f'){e.preventDefault();toggleReaderFullscreen()}else if(e.key.toLowerCase()==='d'){e.preventDefault();setTheme(theme==='dark'?'light':'dark')}else if(e.key.toLowerCase()==='b'){e.preventDefault();addBookmark()}})}
+function bindReaderKeyboard(){document.addEventListener('keydown',e=>{const tag=(e.target?.tagName||'').toLowerCase();if(['input','textarea','select'].includes(tag)||document.querySelector('dialog[open]'))return;if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();goPage(currentPage+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();goPage(currentPage-1)}else if(e.key==='+'||e.key==='='){e.preventDefault();setZoom(zoom+.1)}else if(e.key==='-'){e.preventDefault();setZoom(zoom-.1)}else if(e.key.toLowerCase()==='f'){e.preventDefault();toggleReaderFullscreen()}else if(e.key.toLowerCase()==='d'){e.preventDefault();setTheme(theme==='dark'?'light':'dark')}else if(e.key.toLowerCase()==='b'){e.preventDefault();addBookmark()}})}
 function bindReaderSwipe(){const el=$('#readerPageWrap');if(!el)return;el.addEventListener('touchstart',e=>{const t=e.changedTouches?.[0];if(t){touchStartX=t.clientX;touchStartY=t.clientY}},{passive:true});el.addEventListener('touchend',e=>{const t=e.changedTouches?.[0];if(!t||touchStartX===null)return;const dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;touchStartX=touchStartY=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25){if(dx<0)goPage(currentPage+1);else goPage(currentPage-1)}},{passive:true})}
 function bind(){
   document.querySelectorAll('[data-reader-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.readerTab));
@@ -159,7 +160,9 @@ async function boot(){
     await loadReaderState();
     pdf=await pdfjsLib.getDocument({url:d.url,withCredentials:false}).promise;totalPages=pdf.numPages;currentPage=Math.min(currentPage,totalPages);
     $('#readerLoading').hidden=true;$('#readerApp').hidden=false;bind();await renderPage(currentPage);await buildReaderToc();if(resumePage>1)toast('Vazhduam nga faqja '+resumePage);
+    mountEditorialReader(()=>({ebook_id:ebook.id,title:ebook.title,entitlement_id:entitlementId,page:currentPage,file_version:Number(d.file_version)}),async body=>{if(!await ensureSession())throw new Error('AUTH_REQUIRED');return edge('ebook-editorial',body)}).catch(()=>{});
     edge('ebook-experience',{action:'track',event_type:'reader_open',ebook_id:ebook.id,session_id:'reader-'+Date.now()}).catch(()=>{});
   }catch(e){fail(e.message||'Reader-i nuk mund të hapet.')}
 }
 boot();
+
