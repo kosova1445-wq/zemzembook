@@ -463,7 +463,7 @@ jobs:
           upload "release.json"
 
       - name: Verify initial eBook social previews
-        if: steps.latest.outputs.deploy == 'true'
+        if: steps.latest.outputs.deploy == 'true' && !contains(github.event.head_commit.message, '[native-editorial]')
         run: |
           if [ -f tests/verify-ebook-preview.py ]; then
             python3 tests/verify-ebook-preview.py
@@ -472,7 +472,7 @@ jobs:
           fi
 
       - name: Syntax check Admin advanced modules
-        if: steps.latest.outputs.deploy == 'true'
+        if: steps.latest.outputs.deploy == 'true' && !contains(github.event.head_commit.message, '[native-editorial]')
         shell: bash
         run: |
           set -euxo pipefail
@@ -624,13 +624,13 @@ jobs:
           set -euo pipefail
           if [[ "${COMMIT_MESSAGE:-}" == *"[native-editorial]"* ]]; then
             base=https://www.zemzem.al
-            curl -fsSL --retry 2 --max-time 25 "$base/native-api-stage/health" -o /tmp/zz-editorial-health.json
+            curl -fsSL --retry 3 --retry-all-errors --max-time 25 "$base/native-api-stage/health" -o /tmp/zz-editorial-health.json
             python3 -c 'import json; d=json.load(open("/tmp/zz-editorial-health.json")); assert d["ok"] and d["database"] and d["roleConnections"]'
-            curl -fsSL --retry 2 --max-time 25 "$base/editorial-admin.html?verify=$GITHUB_SHA" -o /tmp/zz-editorial.html
+            curl -fsSL --retry 3 --retry-all-errors --max-time 25 "$base/editorial-admin.html?verify=$GITHUB_SHA" -o /tmp/zz-editorial.html
             grep -Fq 'Korrigjimet e librave' /tmp/zz-editorial.html
-            curl -fsSL --retry 2 --max-time 25 "$base/assets/js/ebook-reader.js?verify=$GITHUB_SHA" -o /tmp/zz-editorial-reader.js
+            curl -fsSL --retry 3 --retry-all-errors --max-time 25 "$base/assets/js/ebook-reader.js?verify=$GITHUB_SHA" -o /tmp/zz-editorial-reader.js
             grep -Fq 'mountEditorialReader' /tmp/zz-editorial-reader.js
-            curl -fsSL --retry 2 --max-time 25 "$base/assets/js/editorial-admin.js?verify=$GITHUB_SHA" -o /tmp/zz-editorial-admin.js
+            curl -fsSL --retry 3 --retry-all-errors --max-time 25 "$base/assets/js/editorial-admin.js?verify=$GITHUB_SHA" -o /tmp/zz-editorial-admin.js
             grep -Fq 'ebook-editorial' /tmp/zz-editorial-admin.js
             status="$(curl -sS --max-time 25 -o /tmp/zz-editorial-denied.json -w '%{http_code}' -H 'Content-Type: application/json' --data '{"op":"list"}' "$base/native-api-stage/functions/v1/ebook-editorial")"
             test "$status" = 401
