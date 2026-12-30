@@ -202,6 +202,19 @@ jobs:
             exit 0
           fi
 
+          if [[ "${COMMIT_MESSAGE:-}" == *"[native-editorial]"* ]]; then
+            # Publish only editorial UI. Private application files remain outside public_html.
+            if printf '%s\n' "$CHANGED" | grep -Ev '^(ebook-editor\.php|ebook-reader\.html|admin-ebooks\.html|editorial-admin\.html|assets/js/(ebook-reader|admin-ebooks|ebook-editorial-reader|editorial-admin)\.js|assets/css/(ebook-editorial|editorial-admin)\.css|editorial/(README\.md|pdf_editor\.py|editorial-native\.mjs|backend-integration\.patch|requirements\.txt|FONT-LICENSE\.txt)|tests/(test_editor\.py|edition-native\.test\.mjs)|\.github/workflows/deploy\.yml|)$' | grep -q .; then
+              echo "Editorial patch contains unexpected files"; exit 1
+            fi
+            for f in assets/js/ebook-editorial-reader.js assets/js/editorial-admin.js assets/js/ebook-reader.js assets/js/admin-ebooks.js; do node --check "$f"; done
+            for f in assets/css/ebook-editorial.css assets/css/editorial-admin.css assets/js/ebook-editorial-reader.js assets/js/editorial-admin.js assets/js/ebook-reader.js assets/js/admin-ebooks.js editorial-admin.html ebook-reader.html admin-ebooks.html; do upload "$f"; done
+            upload "release-history.json"
+            upload "release.json"
+            echo "Targeted editorial UI deployed; private code remains outside web root."
+            exit 0
+          fi
+
           # Inject the public analytics bootstrap at build time. Admin pages intentionally stay analytics-free.
           ANALYTICS_TAG='<script src="assets/js/analytics.js?v=1"></script>'
           PERF_TAG='<script src="assets/js/performance-vitals.js?v=1" defer></script>'
@@ -604,9 +617,27 @@ jobs:
 
       - name: Verify live protected release
         if: steps.latest.outputs.deploy == 'true'
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "${COMMIT_MESSAGE:-}" == *"[native-editorial]"* ]]; then
+            base=https://www.zemzem.al
+            curl -fsSL --retry 2 --max-time 25 "$base/native-api-stage/health" -o /tmp/zz-editorial-health.json
+            python3 -c 'import json; d=json.load(open("/tmp/zz-editorial-health.json")); assert d["ok"] and d["database"] and d["roleConnections"]'
+            curl -fsSL --retry 2 --max-time 25 "$base/editorial-admin.html?verify=$GITHUB_SHA" -o /tmp/zz-editorial.html
+            grep -Fq 'Korrigjimet e librave' /tmp/zz-editorial.html
+            curl -fsSL --retry 2 --max-time 25 "$base/assets/js/ebook-reader.js?verify=$GITHUB_SHA" -o /tmp/zz-editorial-reader.js
+            grep -Fq 'mountEditorialReader' /tmp/zz-editorial-reader.js
+            curl -fsSL --retry 2 --max-time 25 "$base/assets/js/editorial-admin.js?verify=$GITHUB_SHA" -o /tmp/zz-editorial-admin.js
+            grep -Fq 'ebook-editorial' /tmp/zz-editorial-admin.js
+            status="$(curl -sS --max-time 25 -o /tmp/zz-editorial-denied.json -w '%{http_code}' -H 'Content-Type: application/json' --data '{"op":"list"}' "$base/native-api-stage/functions/v1/ebook-editorial")"
+            test "$status" = 401
+            python3 -c 'import json; assert json.load(open("/tmp/zz-editorial-denied.json"))["error"]=="AUTH_REQUIRED"'
+            echo "ZEMZEM_EDITORIAL_DEPLOY_OK=yes"
+            exit 0
+          fi
 
           fetch_live() {
             local url="$1" out="$2"
