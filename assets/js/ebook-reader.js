@@ -1,4 +1,4 @@
-import {mountEditorialReader} from './ebook-editorial-reader.js?v=1';
+import {mountEditorialReader} from './ebook-editorial-reader.js?v=3';
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.8.69/pdf.worker.min.mjs';
 

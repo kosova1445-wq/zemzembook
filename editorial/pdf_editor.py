@@ -69,8 +69,8 @@ def invisible(c,text,x,y,w,h,font='ZZDejaVu'):
     obj.setHorizScale(max(10,min(1000,w/natural*100)))
     obj.textOut(glyph_text);c.drawText(obj);c._code.append('EMC')
 def text_segments(page,removed):
-    # PDFium boxes use PDF coordinates. Rebuild only characters outside the redacted area.
-    x0,y0,x1,y1=removed
+    # PDFium boxes use PDF coordinates. Rebuild only characters outside all corrected areas.
+    areas=removed if isinstance(removed,list) else [removed]
     with closing(page.get_textpage()) as tp:
         n=tp.count_chars()
         if n>100000:raise ValueError('Faqja ka tepër tekst për redaktim të sigurt.')
@@ -91,7 +91,7 @@ def text_segments(page,removed):
             if not all(math.isfinite(v) for v in b):flush();continue
             l,bt,r,t=b
             # Touching actual text is deliberately removed, including edge characters.
-            if min(r,x1)>max(l,x0) and min(t,y1)>max(bt,y0):
+            if any(min(r,x1)>max(l,x0) and min(t,y1)>max(bt,y0) for x0,y0,x1,y1 in areas):
                 flush();continue
             if run:
                 prev=run[-1][1]
@@ -132,13 +132,19 @@ def replacement_lines(im,rect,text,size,direction):
 def correct(source,output,image,data):
     if Path(source).resolve()==Path(output).resolve() or Path(output).exists():raise ValueError('Dalja duhet të jetë skedar i ri.')
     if digest(source)!=data['sha256']:raise ValueError('Versioni i PDF-së ka ndryshuar.')
-    bounds=data['rect']
-    if len(bounds)!=4 or not all(isinstance(v,(float,int)) and math.isfinite(v) and 0<=v<=1 for v in bounds):raise ValueError('Zona nuk është e vlefshme.')
-    x0,y0,x1,y1=bounds
-    if x1-x0<.002 or y1-y0<.002 or (x1-x0)*(y1-y0)>.5:raise ValueError('Përzgjidh vetëm zonën e gabimit.')
-    text=data['replacement'];size=float(data.get('font_size',12));direction=data.get('direction','auto')
-    if not isinstance(text,str) or len(text)>2000 or not 5<=size<=48 or direction not in ('auto','ltr','rtl'):raise ValueError('Teksti ose fonti është i pavlefshëm.')
-    direction=choose_direction(text,direction)
+    incoming=data.get('corrections',[data])
+    if not isinstance(incoming,list) or not 1<=len(incoming)<=4:raise ValueError('Maksimumi katër korrigjime për faqe.')
+    patches=[]
+    for patch in incoming:
+        bounds=patch['rect']
+        if len(bounds)!=4 or not all(isinstance(v,(float,int)) and math.isfinite(v) and 0<=v<=1 for v in bounds):raise ValueError('Zona nuk është e vlefshme.')
+        x0,y0,x1,y1=bounds
+        if x1-x0<.002 or y1-y0<.002 or (x1-x0)*(y1-y0)>.5:raise ValueError('Përzgjidh vetëm zonën e gabimit.')
+        for (u0,v0,u1,v1),*unused in patches:
+            if min(x1,u1)>max(x0,u0) and min(y1,v1)>max(y0,v0):raise ValueError('Zonat mbivendosen.')
+        text=patch['replacement'];size=float(patch.get('font_size',12));direction=patch.get('direction','auto')
+        if not isinstance(text,str) or len(text)>2000 or not 5<=size<=48 or direction not in ('auto','ltr','rtl'):raise ValueError('Teksti ose fonti është i pavlefshëm.')
+        patches.append((bounds,text,size,choose_direction(text,direction)))
     number=data['page']
     try:
         reader=PdfReader(str(source),strict=False)
@@ -153,12 +159,14 @@ def correct(source,output,image,data):
             with closing(page_at(doc,number)) as page:
                 w,h=page.get_size()
                 if page.get_rotation() or abs(w-float(mb.width))>.1 or abs(h-float(mb.height))>.1:raise ValueError('Gjeometria e faqes nuk mbështetet.')
-                seg=text_segments(page,(x0*w,(1-y1)*h,x1*w,(1-y0)*h))
+                seg=text_segments(page,[(x0*w,(1-y1)*h,x1*w,(1-y0)*h) for (x0,y0,x1,y1),*unused in patches])
                 im=raster(page,4200,300/72)
         iw,ih=im.size
-        rect=(math.floor(x0*iw),math.floor(y0*ih),math.ceil(x1*iw),math.ceil(y1*ih))
-        ImageDraw.Draw(im).rectangle(rect,fill='white')
-        placed=replacement_lines(im,rect,text,max(1,round(size*iw/w)),direction)
+        placed=[]
+        for (x0,y0,x1,y1),text,size,direction in patches:
+            rect=(math.floor(x0*iw),math.floor(y0*ih),math.ceil(x1*iw),math.ceil(y1*ih))
+            ImageDraw.Draw(im).rectangle(rect,fill='white')
+            placed.extend(replacement_lines(im,rect,text,max(1,round(size*iw/w)),direction))
         if 'ZZDejaVu' not in pdfmetrics.getRegisteredFontNames():pdfmetrics.registerFont(TTFont('ZZDejaVu',font_path('DejaVuSans.ttf')))
         buf=io.BytesIO();can=canvas.Canvas(buf,pagesize=(w,h),pageCompression=1)
         can.drawImage(ImageReader(im),0,0,width=w,height=h)

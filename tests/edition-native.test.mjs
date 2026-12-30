@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,copyFile,writeFile,readFile,rm,mkdir,stat} from 'node:fs/promises';
+import {mkdtemp,copyFile,writeFile,readFile,rm,mkdir,stat,cp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -11,7 +11,8 @@ test('editorial workflow: entitlement, reporting, admin authorization, stale ver
  try{
  const paper=join(root,'private');await mkdir(paper);await mkdir(join(paper,'migration_v1'));
  for(const file of ['editorial-native.mjs','pdf_editor.py'])await copyFile(new URL('../editorial/'+file,import.meta.url),join(root,file));
- const book=randomUUID(),reader=randomUUID(),stranger=randomUUID(),admin=randomUUID(),eid=randomUUID(),oid=randomUUID(),fid=randomUUID();
+ try{await cp(new URL('../editorial/zz_editorial_fonts',import.meta.url),join(root,'zz_editorial_fonts'),{recursive:true})}catch(e){if(e.code!=='ENOENT')throw e}
+ const book=randomUUID(),reader=randomUUID(),stranger=randomUUID(),admin=randomUUID(),staff=randomUUID(),editor=randomUUID(),reader2=randomUUID(),eid2=randomUUID(),eid=randomUUID(),oid=randomUUID(),fid=randomUUID();
  const rel='migration_v1/'+oid+'.asset', source=join(paper,rel);
  const executable=process.env.EDITORIAL_TEST_PYTHON || execFileSync('which',['python'],{encoding:'utf8'}).trim();
  execFileSync(executable,['-c',"import fitz,sys; d=fitz.open();p=d.new_page(width=400,height=500);p.insert_text((40,55),'GABIMI',fontsize=12);p.insert_text((40,130),'KEEP');d.new_page();d.save(sys.argv[1])",source]);
@@ -21,8 +22,8 @@ test('editorial workflow: entitlement, reporting, admin authorization, stale ver
  let pending;
  const query=async(sql,args=[])=>{
  if(sql.includes('pg_advisory_xact_lock')||sql.includes('FOR UPDATE')||sql.includes('audit_log_entries'))return result([]);
- if(sql.includes('admin_users'))return result(args[0]===admin?[{role:'owner'}]:[]);
- if(sql.includes('ebook_entitlements'))return result(args[0]===eid&&args[1]===book&&args[2]===reader?[{title:'Libër testues'}]:[]);
+ if(sql.includes('admin_users'))return result(args[0]===admin?[{role:'owner'}]:[staff,editor].includes(args[0])?[{role:'staff'}]:[]);
+ if(sql.includes('ebook_entitlements'))return result(args[1]===book&&((args[0]===eid&&args[2]===reader)||(args[0]===eid2&&args[2]===reader2))?[{title:'Libër testues'}]:[]);
  if(sql.includes('coalesce(max(version)'))return result([{version:Math.max(...files.map(x=>x.version))+1}]);
  if(sql.startsWith('UPDATE migration_stage.ebook_files')){for(const f of files)f.is_active=false;return result([])}
  if(sql.startsWith('INSERT INTO migration_stage.ebook_files')){pending={id:randomUUID(),version:args[4],is_active:true,storage_path:args[1]};files.push(pending);return result([pending])}
@@ -36,7 +37,7 @@ test('editorial workflow: entitlement, reporting, admin authorization, stale ver
  const pool={query};const {makeEditorial}=await import(pathToFileURL(join(root,'editorial-native.mjs')));
  const fail=(code)=>Object.assign(new Error(code),{code});
  const auth=async req=>{if(!req.id)throw fail('UNAUTHORIZED');return {user:{id:req.id}}};
- const run=makeEditorial({pool,privateRoot:paper,auth,growthAdmin:async req=>{if(req.id!==admin)throw fail('ADMIN_REQUIRED');return auth(req)},resolveAsset:async(root,relative)=>{const path=join(root,relative);return {path,bytes:(await stat(path)).size}},tx:async(p,cb)=>{const before=structuredClone(files);try{return await cb(p)}catch(e){files=before;throw e}},cleanName:(n,ext)=>n+'.'+ext});
+ const run=makeEditorial({pool,privateRoot:paper,auth,growthAdmin:async req=>{if(![admin,staff,editor].includes(req.id))throw fail('ADMIN_REQUIRED');return auth(req)},resolveAsset:async(root,relative)=>{const path=join(root,relative);return {path,bytes:(await stat(path)).size}},tx:async(p,cb)=>{const before=structuredClone(files);try{return await cb(p)}catch(e){files=before;throw e}},cleanName:(n,ext)=>n+'.'+ext});
  const config=join(root,'editorial-config.json');
  const call=(id,body)=>run({id},body);
  const submit={op:'submit',ebook_id:book,entitlement_id:eid,file_version:1,page:1,original:'GABIMI',proposed:'Korrigjim',category:'drejtshkrim'};
@@ -58,5 +59,55 @@ test('editorial workflow: entitlement, reporting, admin authorization, stale ver
  const rb=await call(admin,{op:'rollback',id:first.id});assert.equal(rb.version,3);assert.equal(files.length,3);assert.equal(files[2].sha256,sha);
  assert.equal((await call(reader,{op:'mine'})).reports[0].state,'rolled_back');
  const newReport=await call(admin,{op:'create',ebook_id:book,page:1,original:'test',category:'tjeter'});await call(admin,{op:'reject',id:newReport.id,decision_note:'Test'});assert.equal((await call(admin,{op:'list',state:'rejected'})).reports.length,1);
+ // Editorial 2: role separation, suggestions, duplicate recognition and notifications.
+ await rejects(call(staff,{op:'create',ebook_id:book,page:1,original:'x',category:'tjeter'}),'EDITORIAL_ADMIN_REQUIRED');
+ await rejects(call(staff,{op:'set_role',user_id:staff,role:'editor'}),'EDITORIAL_ADMIN_REQUIRED');
+ await rejects(call(admin,{op:'set_role',user_id:admin,role:'corrector'}),'EDITORIAL_ROLE_TARGET_INVALID');
+ await call(admin,{op:'set_role',user_id:staff,role:'corrector'});
+ await call(admin,{op:'set_role',user_id:editor,role:'editor'});
+ assert.equal((await call(staff,{op:'list'})).role,'corrector');
+ const c1=await call(reader,{...submit,file_version:3,selection_rect:[.09,.07,.70,.14]});
+ const c2=await call(reader2,{...submit,file_version:3,entitlement_id:eid2});
+ const tally=await call(admin,{op:'list',duplicates:true});
+ assert.equal(tally.total,2);assert.equal(tally.stats.duplicates,2);
+ assert.equal(tally.reports.find(x=>x.id===c1.id).duplicates,1);
+ assert.deepEqual(tally.reports.find(x=>x.id===c1.id).selection_rect,[.09,.07,.70,.14]);
+ assert(!('history' in (await call(reader,{op:'mine'})).reports[0]));
+ assert.equal((await call(staff,{op:'suggest',id:c1.id,text:'Një  fjalë , tjetër'})).suggestions[0].text,'Një fjalë, tjetër');
+ const c3=await call(staff,{op:'create',ebook_id:book,page:1,original:'KEEP',proposed:'RUAJ',category:'gramatike'});
+ const sensitive=await call(staff,{op:'create',ebook_id:book,page:1,original:'Tekst',proposed:'Tekst  arab',category:'ajet_hadith'});
+ assert.equal((await call(staff,{op:'suggest',id:sensitive.id,text:'Tekst  arab'})).manual,true);
+ await rejects(call(staff,{op:'reject',id:sensitive.id,decision_note:'test'}),'EDITORIAL_ADMIN_REQUIRED');
+ await call(editor,{op:'reject',id:sensitive.id,decision_note:'Kërkon verifikim të burimit'});
+ const d1=await call(staff,{op:'stage',id:c1.id,sha256:sha,rect:[.09,.07,.70,.14],replacement:'Përmirësim',font_size:12,direction:'ltr'});
+ const d2=await call(staff,{op:'stage',id:c3.id,sha256:sha,rect:[.09,.22,.70,.30],replacement:'RUAJ',font_size:12,direction:'ltr'});
+ await rejects(call(staff,{op:'review',id:c1.id,draft_hash:d1.draft_hash}),'EDITORIAL_ADMIN_REQUIRED');
+ await call(editor,{op:'review',id:c1.id,draft_hash:d1.draft_hash});
+ await rejects(call(editor,{op:'publish',id:c1.id,draft_hash:d1.draft_hash}),'EDITORIAL_ADMIN_REQUIRED');
+ await rejects(call(staff,{op:'batch_stage',ids:[c1.id,c3.id]}),'EDITORIAL_ADMIN_REQUIRED');
+ const duplicateDraft=await call(admin,{op:'stage',id:c2.id,sha256:sha,rect:[.09,.07,.70,.14],replacement:'Përmirësim',font_size:12,direction:'ltr'});
+ await rejects(call(admin,{op:'batch_stage',ids:[c1.id,c2.id]}),'EDITORIAL_BATCH_OVERLAP');
+ const g=await call(admin,{op:'batch_stage',ids:[c1.id,c3.id]});assert.equal(g.count,2);assert.deepEqual(g.pages,[1]);
+ await rejects(call(admin,{op:'batch_publish',id:g.id,draft_hash:g.draft_hash}),'EDITORIAL_BATCH_PREVIEW_REQUIRED');
+ const compare=await call(admin,{op:'batch_preview',id:g.id,page:1});assert(compare.before.startsWith('data:image/png;base64,'));assert(compare.after.startsWith('data:image/png;base64,'));
+ await rejects(call(admin,{op:'batch_publish',id:g.id,draft_hash:'a'.repeat(64)}),'EDITORIAL_BATCH_STALE');
+ const bp=await call(admin,{op:'batch_publish',id:g.id,draft_hash:g.draft_hash});assert.equal(bp.version,4);assert.equal(files.length,4);
+ const edited=join(paper,files[3].private_file);
+ const extracted=execFileSync(executable,['-c',"import fitz,sys;d=fitz.open(sys.argv[1]);print(d[0].get_text())",edited],{encoding:'utf8'});
+ assert(extracted.includes('Përmirësim')&&extracted.includes('RUAJ')&&!extracted.includes('GABIMI')&&!extracted.includes('KEEP'));
+ const listAfter=await call(admin,{op:'list',state:'published'});assert.equal(listAfter.total,2);
+ assert.equal(listAfter.reports.find(x=>x.id===c1.id).batch_id,g.id);
+ assert.equal((await call(reader,{op:'notifications',ebook_id:book})).unread,2);
+ await rejects(call(stranger,{op:'ack',ids:[c1.id]}),'EDITORIAL_NO_ENTITLEMENT');
+ await call(reader,{op:'ack',ids:(await call(reader,{op:'notifications'})).reports.map(r=>r.id)});
+ assert.equal((await call(reader,{op:'notifications'})).unread,0);
+ await rejects(call(admin,{op:'rollback',id:c1.id}),'EDITORIAL_BATCH_USE_GROUP');
+ assert.equal((await call(admin,{op:'batch_rollback',id:g.id})).version,5);assert.equal(files[4].sha256,sha);
+ assert.equal((await call(admin,{op:'list',state:'rolled_back'})).total,3);
+ assert.equal((await call(reader,{op:'notifications'})).unread,1);
+ assert.equal((await call(admin,{op:'batch_reconcile',id:g.id})).state,'rolled_back');
+ assert.equal((await call(admin,{op:'list',search:'RUAJ',category:'gramatike'})).total,1);
+ assert.equal((await call(admin,{op:'list',state:'pending'})).reports.length,0);
+
  }finally{await rm(root,{recursive:true,force:true})}
 });
